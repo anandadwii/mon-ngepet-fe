@@ -18,5 +18,6 @@ export async function downloadCsv(f: SignalFilters): Promise<void> {
 	const href = URL.createObjectURL(await res.blob());
 	const a = Object.assign(document.createElement('a'), { href, download: name });
 	a.click();
-	URL.revokeObjectURL(href);
+	// revoking in the same tick can cancel the download (Firefox)
+	setTimeout(() => URL.revokeObjectURL(href), 100);
 }
