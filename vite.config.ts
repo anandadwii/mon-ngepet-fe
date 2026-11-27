@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => ({
 	test: {
 		expect: { requireAssertions: true },
 		environment: 'jsdom',
+		css: { include: [/app\.css/] },
 		include: ['src/**/*.{test,spec}.{js,ts}'],
 		setupFiles: ['src/test-setup.ts']
 	}

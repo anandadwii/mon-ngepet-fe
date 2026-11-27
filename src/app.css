@@ -1,0 +1,124 @@
+@import 'tailwindcss';
+
+:root {
+	--clay: #e0e5ec;
+	--ink: #3d4852;
+	--ink-muted: #5b6270;
+	--violet: #6c63ff;
+	--violet-light: #8b84ff;
+	--violet-ink: #5148e0;
+	--teal: #38b2ac;
+	--teal-ink: #236b66;
+	--loss-ink: #a63d38;
+	--fault-ink: #8a5210;
+	--on-accent: #ffffff;
+	--sh-dark: rgba(163, 177, 198, 0.6);
+	--sh-light: rgba(255, 255, 255, 0.5);
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	--clay: #2a2e37;
+	--ink: #e4e8ef;
+	--ink-muted: #a7afbc;
+	--violet: #8b84ff;
+	--violet-light: #a9a3ff;
+	--violet-ink: #aba6ff;
+	--teal: #3fbfb8;
+	--teal-ink: #6fd6ce;
+	--loss-ink: #ee9a90;
+	--fault-ink: #e7b467;
+	--on-accent: #ffffff;
+	--sh-dark: rgba(0, 0, 0, 0.45);
+	--sh-light: rgba(255, 255, 255, 0.05);
+	color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--clay: #2a2e37;
+		--ink: #e4e8ef;
+		--ink-muted: #a7afbc;
+		--violet: #8b84ff;
+		--violet-light: #a9a3ff;
+		--violet-ink: #aba6ff;
+		--teal: #3fbfb8;
+		--teal-ink: #6fd6ce;
+		--loss-ink: #ee9a90;
+		--fault-ink: #e7b467;
+		--on-accent: #ffffff;
+		--sh-dark: rgba(0, 0, 0, 0.45);
+		--sh-light: rgba(255, 255, 255, 0.05);
+		color-scheme: dark;
+	}
+}
+
+@theme inline {
+	--color-clay: var(--clay);
+	--color-ink: var(--ink);
+	--color-ink-muted: var(--ink-muted);
+	--color-violet: var(--violet);
+	--color-violet-light: var(--violet-light);
+	--color-violet-ink: var(--violet-ink);
+	--color-teal: var(--teal);
+	--color-teal-ink: var(--teal-ink);
+	--color-loss-ink: var(--loss-ink);
+	--color-fault-ink: var(--fault-ink);
+	--color-on-accent: var(--on-accent);
+	/* Primary button fill: same in both themes (white text 6.3:1). */
+	--color-primary: #5148e0;
+
+	--radius-inner: 12px;
+	--radius-base: 16px;
+	--radius-container: 32px;
+
+	--shadow-extruded: 9px 9px 16px var(--sh-dark), -9px -9px 16px var(--sh-light);
+	--shadow-extruded-hover: 12px 12px 20px var(--sh-dark), -12px -12px 20px var(--sh-light);
+	--shadow-extruded-sm: 5px 5px 10px var(--sh-dark), -5px -5px 10px var(--sh-light);
+	--shadow-inset: inset 6px 6px 10px var(--sh-dark), inset -6px -6px 10px var(--sh-light);
+	--shadow-inset-deep: inset 10px 10px 20px var(--sh-dark), inset -10px -10px 20px var(--sh-light);
+	--shadow-inset-sm: inset 3px 3px 6px var(--sh-dark), inset -3px -3px 6px var(--sh-light);
+
+	--font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+	--font-sans: 'DM Sans', system-ui, sans-serif;
+}
+
+@layer base {
+	body {
+		@apply bg-clay text-ink font-sans;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.5;
+	}
+	h1,
+	h2,
+	h3 {
+		@apply font-display font-bold;
+		letter-spacing: -0.025em;
+	}
+	:focus-visible {
+		outline: 2px solid var(--violet);
+		outline-offset: 2px;
+	}
+	input,
+	select,
+	textarea {
+		@apply bg-clay text-ink shadow-inset rounded-base;
+		min-height: 44px;
+		padding: 0 0.75rem;
+	}
+	textarea {
+		padding: 0.75rem;
+	}
+	::placeholder {
+		color: var(--ink-muted);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition: none !important;
+	}
+}
