@@ -13,7 +13,7 @@ import type {
 	SignalDetail,
 	Source,
 	User
-} from '#lib/api/types';
+} from '#lib/api/types.ts';
 
 export type ConfigRow = Omit<Config, 'diff_vs_parent' | 'perf'>;
 
@@ -70,7 +70,7 @@ function v4Params(mode: Mode, over: { minConfluence?: number; entryRatio?: numbe
 			fib: { enabled: mode !== 'safe', entryRatio: over.entryRatio ?? 0.618 }
 		},
 		confluence: {
-			minConfluence: over.minConfluence ?? { safe: 3, moderate: 2, aggressive: 1 }[mode]
+			minConfluence: over.minConfluence ?? ({ safe: 3, moderate: 2, aggressive: 1 } as Record<Mode, number>)[mode]
 		},
 		zones: { kinds: ['OB', 'FVG', 'BREAKER', 'SD'] },
 		risk: { stopMode: 'zone', slUsd: 5, costR: 0.05 },
@@ -94,7 +94,7 @@ function buildConfigs(): { v3: ConfigRow[]; v4: ConfigRow[] } {
 			rationale: 'initial v4 seed',
 			created_at: '2026-11-01T02:00:00Z',
 			activated_at: '2026-11-01T02:00:00Z',
-			params: v4Params(mode, { minConfluence: { safe: 3, moderate: 3, aggressive: 2 }[mode] })
+			params: v4Params(mode, { minConfluence: ({ safe: 3, moderate: 3, aggressive: 2 } as Record<Mode, number>)[mode] })
 		});
 		v4.push({
 			id: activeId,

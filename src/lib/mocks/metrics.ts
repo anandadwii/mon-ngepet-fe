@@ -10,8 +10,8 @@ import type {
 	Signal,
 	SignalDetail,
 	Source
-} from '#lib/api/types';
-import { wibDay } from '#lib/format';
+} from '#lib/api/types.ts';
+import { wibDay } from '#lib/format.ts';
 
 const WIB_MS = 7 * 3600_000;
 const r6 = (x: number) => Math.round(x * 1e6) / 1e6;
@@ -127,7 +127,7 @@ export function sessionOf(iso: string): 'asia' | 'london' | 'new_york' {
 	return 'new_york';
 }
 
-function keyOf(s: Signal, dim: BreakdownDim): string | null {
+function keyOf(s: Signal, dim: BreakdownDim): string | null | undefined {
 	switch (dim) {
 		case 'hour':
 			return String(wibHour(s.created_at));

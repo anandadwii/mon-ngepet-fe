@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Signal, SignalDetail } from '#lib/api/types';
+import type { Signal, SignalDetail } from '#lib/api/types.ts';
 import {
 	computeBreakdown,
 	computeCalendar,
