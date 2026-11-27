@@ -1,4 +1,12 @@
 import { cleanup } from '@testing-library/svelte';
-import { afterEach } from 'vitest';
+import { afterAll, afterEach, beforeAll } from 'vitest';
+import { server } from '#lib/mocks/server.ts';
+import { resetMockState } from '#lib/mocks/state.ts';
 
-afterEach(() => cleanup());
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
+afterEach(() => {
+	cleanup();
+	server.resetHandlers();
+	resetMockState();
+});
+afterAll(() => server.close());

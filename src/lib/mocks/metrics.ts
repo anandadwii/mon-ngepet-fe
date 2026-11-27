@@ -150,8 +150,7 @@ const FIXED: Partial<Record<BreakdownDim, string[]>> = {
 	hour: Array.from({ length: 24 }, (_, i) => String(i)),
 	weekday: WEEKDAYS,
 	session: ['asia', 'london', 'new_york'],
-	direction: ['long', 'short'],
-	engine: ['smc', 'structure', 'fib']
+	direction: ['long', 'short']
 };
 
 function domain(rows: Signal[], dim: BreakdownDim): string[] {

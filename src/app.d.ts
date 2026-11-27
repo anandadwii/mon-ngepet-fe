@@ -10,4 +10,9 @@ declare global {
 	}
 }
 
+interface ImportMetaEnv {
+	readonly PUBLIC_API_MOCK?: string;
+	readonly PUBLIC_TELEGRAM_BOT_USERNAME?: string;
+}
+
 export {};

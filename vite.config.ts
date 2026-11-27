@@ -15,6 +15,7 @@ export default defineConfig(({ mode }) => ({
 			adapter: adapter({ fallback: 'index.html' })
 		})
 	],
+	envPrefix: ['VITE_', 'PUBLIC_'],
 	server: {
 		proxy: { '/api': 'http://localhost:8080' }
 	},

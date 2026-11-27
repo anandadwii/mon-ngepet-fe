@@ -2,7 +2,13 @@ import createClient from 'openapi-fetch';
 import type { paths } from './schema';
 import type { ErrorCode } from './types';
 
-export const api = createClient<paths>({ baseUrl: '/api/v1', credentials: 'same-origin' });
+export const api = createClient<paths>({
+	// absolute so Node's fetch (tests) accepts it; same origin in the browser
+	baseUrl: typeof location === 'undefined' ? '/api/v1' : `${location.origin}/api/v1`,
+	credentials: 'same-origin',
+	// late-bound so a fetch patched after import (MSW) is used
+	fetch: (req) => globalThis.fetch(req)
+});
 
 export class ApiError extends Error {
 	constructor(
