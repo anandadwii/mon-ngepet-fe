@@ -7,6 +7,7 @@
 	import SummaryTable from './SummaryTable.svelte';
 	import EquityChart from './EquityChart.svelte';
 	import CalendarGrid from './CalendarGrid.svelte';
+	import Heatmap from './Heatmap.svelte';
 
 	let { url, onquery }: { url: URL; onquery: (q: Record<string, string>) => void } = $props();
 
@@ -39,6 +40,8 @@
 			<SummaryTable {scope} />
 		{:else if tab === 'equity'}
 			<EquityChart {scope} />
+		{:else if tab === 'breakdown'}
+			<Heatmap {scope} />
 		{:else if tab === 'calendar'}
 			<CalendarGrid {scope} />
 		{/if}
