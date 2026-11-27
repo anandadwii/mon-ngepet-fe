@@ -1,0 +1,96 @@
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { http, HttpResponse } from 'msw';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Role } from '#lib/api/types.ts';
+import { session } from '#lib/auth/session.svelte.ts';
+import { server } from '#lib/mocks/server.ts';
+import { mock } from '#lib/mocks/state.ts';
+import Page from '../../routes/+page.svelte';
+
+const IDS: Record<Role, number> = { owner: 1001, operator: 1002, viewer: 1003 };
+
+function signIn(role: Role) {
+	mock.role = role;
+	mock.userId = IDS[role];
+	session.me = { telegram_id: IDS[role], display_name: role, username: null, role };
+	session.loaded = true;
+}
+
+afterEach(() => {
+	session.me = null;
+});
+
+async function pauseButton() {
+	return (await screen.findByRole('button', { name: 'Pause all' })) as HTMLButtonElement;
+}
+
+describe('live board', () => {
+	it('viewer sees Pause all disabled with the role reason', async () => {
+		signIn('viewer');
+		render(Page);
+		const b = await pauseButton();
+		expect(b.disabled).toBe(true);
+		expect(screen.getByText('Requires operator', { selector: '#' + b.getAttribute('aria-describedby') })).toBeTruthy();
+	});
+
+	it('stale bot disables controls and shows the heartbeat age', async () => {
+		signIn('operator');
+		mock.stale = true;
+		render(Page);
+		const b = await pauseButton();
+		expect(b.disabled).toBe(true);
+		expect(document.getElementById(b.getAttribute('aria-describedby')!)?.textContent).toBe(
+			"Bot not running — commands won't execute"
+		);
+		expect(await screen.findByText('No heartbeat · 6m')).toBeTruthy();
+	});
+
+	it('heartbeat null reads No heartbeat yet', async () => {
+		signIn('operator');
+		server.use(
+			http.get('*/api/v1/status', () =>
+				HttpResponse.json({
+					server_time: new Date().toISOString(),
+					v4: { heartbeat: null, settings: null },
+					v3: { last_signal_at: { safe: null, moderate: null, aggressive: null } }
+				})
+			)
+		);
+		render(Page);
+		expect(await screen.findByText('No heartbeat yet')).toBeTruthy();
+		expect((await pauseButton()).disabled).toBe(true);
+	});
+
+	it('rows carry the right action', async () => {
+		signIn('operator');
+		render(Page);
+		const triggered = mock.db.signals.find(
+			(s) => s.source === 'bot-v4' && s.mode === 'moderate' && !s.shadow && s.status === 'triggered'
+		)!;
+		const pending = mock.db.signals.find(
+			(s) => s.source === 'bot-v4' && s.mode === 'moderate' && !s.shadow && s.status === 'pending'
+		)!;
+		const trow = await screen.findByTestId(`signal-${triggered.id}`);
+		expect(within(trow).getByRole('button', { name: 'Close at market' })).toBeTruthy();
+		const prow = screen.getByTestId(`signal-${pending.id}`);
+		expect(within(prow).getByRole('button', { name: 'Cancel' })).toBeTruthy();
+		for (const row of screen.queryAllByTestId(/^signal-/))
+			if (row.dataset.source === 'bot-v3') expect(within(row).queryByRole('button')).toBeNull();
+	});
+
+	it('v3 card is frozen', async () => {
+		signIn('viewer');
+		render(Page);
+		expect(await screen.findByText('Frozen — live status unavailable')).toBeTruthy();
+	});
+
+	it('the bot reply stays visible after Pause flips to Resume', async () => {
+		signIn('operator');
+		mock.commandDelayMs = 0;
+		render(Page);
+		await fireEvent.click(await pauseButton());
+		await fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+		expect(await screen.findByRole('button', { name: 'Resume all' }, { timeout: 4000 })).toBeTruthy();
+		expect(screen.getByText(/^Dijeda/)).toBeTruthy();
+	});
+});
