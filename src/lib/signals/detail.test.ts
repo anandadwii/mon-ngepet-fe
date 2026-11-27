@@ -1,5 +1,8 @@
 import { render, screen } from '@testing-library/svelte';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Vela needs a real canvas; the chart has its own provider/overlay tests.
+vi.mock('#lib/chart/PriceChart.svelte', async () => ({ default: (await import('../../test/Empty.svelte')).default }));
 import { mock } from '#lib/mocks/state.ts';
 import SignalDetailView from './SignalDetailView.svelte';
 

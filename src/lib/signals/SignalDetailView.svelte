@@ -5,6 +5,7 @@
 	import { fmtWib, pips, price, signedR, tone } from '#lib/format.ts';
 	import { botDown, rowAction } from '#lib/live/status.ts';
 	import LotCalculator from '#lib/lot/LotCalculator.svelte';
+	import PriceChart from '#lib/chart/PriceChart.svelte';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Card from '#lib/ui/Card.svelte';
 	import { timeline } from './timeline.ts';
@@ -80,6 +81,10 @@
 					>
 				{/if}
 			</div>
+		</Card>
+
+		<Card class="!p-3 md:!p-4">
+			<PriceChart tf="M5" source={s.source} mode={s.mode} shadow={s.shadow} focusSignalId={s.id} height={380} />
 		</Card>
 
 		<div class="grid gap-6 md:grid-cols-2 md:gap-8">
