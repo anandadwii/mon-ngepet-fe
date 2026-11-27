@@ -16,6 +16,7 @@
 		confirmLabel,
 		variant = 'secondary',
 		ondone,
+		blockedReason = null,
 		children
 	}: {
 		label: string;
@@ -27,6 +28,8 @@
 		confirmLabel: string;
 		variant?: 'primary' | 'secondary';
 		ondone?: (c: Command) => void;
+		/** A caller-side reason the request can't go yet (e.g. form validation). */
+		blockedReason?: string | null;
 		children?: Snippet;
 	} = $props();
 
@@ -36,6 +39,7 @@
 	const reason = $derived(
 		roleReason(role, action) ??
 			(botDown ? BOT_DOWN : null) ??
+			blockedReason ??
 			(runner.phase === 'queued' || runner.phase === 'submitting' ? WAITING : null)
 	);
 

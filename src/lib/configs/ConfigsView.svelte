@@ -7,6 +7,9 @@
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import ConfigCard from './ConfigCard.svelte';
 	import DiffList from './DiffList.svelte';
+	import ProposeForm from './ProposeForm.svelte';
+	import { roleReason } from '#lib/auth/can.ts';
+	import Button from '#lib/ui/Button.svelte';
 
 	let {
 		url,
@@ -38,6 +41,7 @@
 	});
 
 	const down = $derived(status ? botDown(status) : true);
+	let proposing = $state<string | null>(null);
 </script>
 
 <div class="flex flex-col gap-6">
@@ -66,6 +70,24 @@
 						<ConfigCard config={g.active} />
 					{:else}
 						<p class="text-ink-muted">No active config.</p>
+					{/if}
+
+					{#if version === 'v4'}
+						{#if proposing === g.mode}
+							<section class="flex flex-col gap-3 rounded-base p-5 shadow-inset-sm">
+								<div class="flex items-center justify-between gap-4">
+									<h3 class="text-base">Propose a change · {g.mode}</h3>
+									<button type="button" class="min-h-11 px-3 text-sm" onclick={() => (proposing = null)}>Close</button>
+								</div>
+								<ProposeForm group={g} {role} botDown={down} ondone={() => load(version)} />
+							</section>
+						{:else}
+							<div>
+								<Button disabledReason={roleReason(role, 'propose')} onclick={() => (proposing = g.mode)}
+									>Propose a change</Button
+								>
+							</div>
+						{/if}
 					{/if}
 
 					{#if g.proposed.length}
