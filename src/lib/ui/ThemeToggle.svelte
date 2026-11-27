@@ -6,6 +6,7 @@
 </script>
 
 <Segmented
+	nowrap
 	label="Theme"
 	value={pref}
 	options={[

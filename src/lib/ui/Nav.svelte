@@ -34,20 +34,20 @@
 	const active = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 	const item = (on: boolean) =>
-		`flex min-h-11 items-center rounded-base px-3 font-medium transition duration-300 ${on ? 'text-violet-ink shadow-inset' : 'text-ink'}`;
+		`flex min-h-11 items-center whitespace-nowrap rounded-base px-2.5 font-medium transition duration-300 xl:px-3 ${on ? 'text-violet-ink shadow-inset' : 'text-ink'}`;
 </script>
 
 <header class="sticky top-0 z-40 hidden bg-clay/95 px-6 py-3 backdrop-blur md:block">
-	<nav aria-label="Main" class="mx-auto flex max-w-7xl items-center gap-2">
-		<a href="/" class="mr-4 font-display text-lg font-extrabold">mon-ngepet</a>
+	<nav aria-label="Main" class="mx-auto flex max-w-7xl items-center gap-1 text-sm xl:gap-2 xl:text-base">
+		<a href="/" class="mr-2 font-display text-lg font-extrabold whitespace-nowrap xl:mr-4">mon-ngepet</a>
 		{#each desk as l (l.href)}
 			<a href={l.href} class={item(active(l.href))} aria-current={active(l.href) ? 'page' : undefined}
 				>{l.label}</a
 			>
 		{/each}
-		<div class="ml-auto flex items-center gap-4">
+		<div class="ml-auto flex items-center gap-3">
 			<ThemeToggle />
-			<span class="text-sm"
+			<span class="hidden text-sm whitespace-nowrap xl:inline"
 				>{me.display_name} <span class="text-ink-muted">· {me.role}</span></span
 			>
 			<button type="button" class={item(false)} onclick={logout}>Log out</button>

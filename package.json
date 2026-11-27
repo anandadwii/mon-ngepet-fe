@@ -26,6 +26,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/svelte": "^5",
     "jsdom": "^31.0.1",
+    "layerchart": "^2.13",
     "msw": "^3",
     "openapi-typescript": "^7",
     "svelte": "^5.57.3",

@@ -5,6 +5,8 @@
 	import ScopeBar from './ScopeBar.svelte';
 	import { scopeFromUrl, scopeToQuery } from './scope.ts';
 	import SummaryTable from './SummaryTable.svelte';
+	import EquityChart from './EquityChart.svelte';
+	import CalendarGrid from './CalendarGrid.svelte';
 
 	let { url, onquery }: { url: URL; onquery: (q: Record<string, string>) => void } = $props();
 
@@ -35,6 +37,10 @@
 	<Card>
 		{#if tab === 'summary'}
 			<SummaryTable {scope} />
+		{:else if tab === 'equity'}
+			<EquityChart {scope} />
+		{:else if tab === 'calendar'}
+			<CalendarGrid {scope} />
 		{/if}
 	</Card>
 </div>
