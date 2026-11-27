@@ -1,0 +1,120 @@
+<script lang="ts">
+	import { api, ApiError, unwrap } from '#lib/api/client.ts';
+	import type { Metrics, PerformanceSummary } from '#lib/api/types.ts';
+	import { pct, pips, signedR, tone } from '#lib/format.ts';
+	import Segmented from '#lib/ui/Segmented.svelte';
+	import { scopeToQuery, type PerfScope } from './scope.ts';
+
+	let { scope }: { scope: PerfScope } = $props();
+
+	let groupBy = $state<'day' | 'week'>('day');
+	let data = $state<PerformanceSummary | null>(null);
+	let byConfig = $state<PerformanceSummary | null>(null);
+	let error = $state<string | null>(null);
+
+	$effect(() => {
+		const query = scopeToQuery(scope);
+		const g = groupBy;
+		let stale = false;
+		error = null;
+		const get = (group_by: 'day' | 'week' | 'config') =>
+			unwrap(api.GET('/performance/summary', { params: { query: { ...query, group_by } as never } }));
+		Promise.all([get(g), get('config')])
+			.then(([a, b]) => {
+				if (stale) return;
+				data = a;
+				byConfig = b;
+			})
+			.catch((e) => !stale && (error = e instanceof ApiError ? e.message : 'Failed to load'));
+		return () => (stale = true);
+	});
+
+	const v4 = $derived(scope.source === 'bot-v4');
+	const ink = { pos: 'text-teal-ink', neg: 'text-loss-ink', neutral: 'text-ink', muted: 'text-ink-muted' };
+	const val = (m: Metrics, x: number | null) => ink[tone(x, m.low_sample)];
+	const plain = (m: Metrics) => (m.low_sample ? 'text-ink-muted' : '');
+	const td = 'flex justify-between gap-4 py-1 md:table-cell md:px-3 md:py-2.5 md:text-right';
+	const lbl = 'text-ink-muted md:hidden';
+	const heads = $derived([
+		'n', 'Filled', 'Resolved', 'Wins', 'Losses', 'Win rate', 'Total R', 'Expectancy',
+		...(v4 ? ['v3-rule R'] : []), 'Pips'
+	]);
+</script>
+
+{#snippet cells(m: Metrics)}
+	{#snippet cell(label: string, value: string, cls: string, col?: string)}
+		<td class={td}><span class={lbl}>{label}</span><span class={cls} data-col={col}>{value}</span></td>
+	{/snippet}
+	{@render cell('n', String(m.n), plain(m), 'n')}
+	{@render cell('Filled', String(m.filled), plain(m))}
+	{@render cell('Resolved', String(m.resolved), plain(m))}
+	{@render cell('Wins', String(m.wins), plain(m))}
+	{@render cell('Losses', String(m.losses), plain(m))}
+	{@render cell('Win rate', pct(m.win_rate), plain(m), 'win_rate')}
+	{@render cell('Total R', signedR(m.total_r), val(m, m.total_r), 'total_r')}
+	{@render cell('Expectancy', signedR(m.expectancy_r), val(m, m.expectancy_r))}
+	{#if v4}
+		{@render cell('v3-rule R', signedR(m.total_r_v3rule), val(m, m.total_r_v3rule))}
+	{/if}
+	{@render cell('Pips', pips(m.pips), plain(m))}
+{/snippet}
+
+{#snippet table(title: string, s: PerformanceSummary, first: string, label: (key: string) => string, totals: boolean, testid: string)}
+	<table class="block w-full text-sm md:table">
+		<caption class="sr-only">{title}</caption>
+		<thead class="hidden md:table-header-group">
+			<tr class="text-ink-muted">
+				<th class="px-3 py-2 text-left font-medium">{first}</th>
+				{#each heads as h (h)}<th class="px-3 py-2 text-right font-medium">{h}</th>{/each}
+			</tr>
+		</thead>
+		<tbody class="flex flex-col gap-3 md:table-row-group">
+			{#each s.rows as r (r.key)}
+				<tr
+					data-testid="{testid}-{r.key}"
+					data-low={r.metrics.low_sample}
+					class="block rounded-base p-4 shadow-extruded-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
+				>
+					<th scope="row" class="block py-1 text-left font-medium md:table-cell md:px-3 md:py-2.5">{label(r.key)}</th>
+					{@render cells(r.metrics)}
+				</tr>
+			{/each}
+			{#if totals}
+				<tr class="block rounded-base p-4 shadow-inset-sm md:table-row md:rounded-none md:p-0 md:shadow-none">
+					<th scope="row" class="block py-1 text-left font-bold md:table-cell md:px-3 md:py-3"
+						>Totals · {scope.mode}</th
+					>
+					{@render cells(s.totals)}
+				</tr>
+			{/if}
+		</tbody>
+	</table>
+{/snippet}
+
+{#if error}
+	<p role="alert" class="text-fault-ink">{error}</p>
+{:else if data && data.totals.n === 0}
+	<p class="text-ink-muted">No signals in this scope yet</p>
+{:else if data}
+	<div class="flex flex-col gap-6">
+		<div class="flex flex-wrap items-center justify-between gap-4">
+			<Segmented
+				label="Group by"
+				value={groupBy}
+				options={[
+					{ value: 'day', label: 'Day' },
+					{ value: 'week', label: 'Week' }
+				]}
+				onchange={(v) => (groupBy = v as 'day' | 'week')}
+			/>
+			<p class="text-sm text-ink-muted">Muted rows have n under {data.min_sample}. Days and weeks in WIB.</p>
+		</div>
+		{@render table('Summary', data, groupBy === 'day' ? 'Day' : 'Week', (k) => k, true, 'summary-row')}
+		{#if byConfig && byConfig.rows.length}
+			<h3 class="mt-4 text-lg">By config</h3>
+			{@render table('By config', byConfig, 'Config', (k) => `#${k}`, false, 'config-row')}
+		{/if}
+	</div>
+{:else}
+	<p class="text-ink-muted">Loading…</p>
+{/if}
