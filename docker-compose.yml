@@ -1,14 +1,14 @@
-# web-ui on the bots' Docker host. Nginx Proxy Manager routes https://<WEB_HOST>/ here.
+# mon-ngepet-fe on the bots' Docker host. Nginx Proxy Manager routes https://<WEB_HOST>/ here.
 #   PUBLIC_TELEGRAM_BOT_USERNAME=<bot> docker compose up -d --build
 name: mon-ngepet-fe
 
 services:
-  web-ui:
+  mon-ngepet-fe:
     build:
       context: .
       args:
         PUBLIC_TELEGRAM_BOT_USERNAME: ${PUBLIC_TELEGRAM_BOT_USERNAME:?set the v4 bot username}
-    container_name: web-ui # NPM forwards to this hostname on npm-loop
+    container_name: mon-ngepet-fe # NPM forwards to this hostname on npm-loop
     restart: unless-stopped
     networks: [npm-loop]
     logging:
