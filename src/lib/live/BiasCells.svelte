@@ -13,7 +13,7 @@
 		<li class="flex flex-col items-center gap-0.5 rounded-base px-2 py-2 shadow-inset-sm">
 			<span class="text-xs font-medium text-ink-muted">{tf}</span>
 			<span
-				class="font-display text-lg leading-none font-extrabold {b === 'up' ? 'text-teal-ink' : b === 'dn' ? 'text-fault-ink' : 'text-ink-muted'}"
+				class="font-display text-lg leading-none font-extrabold {b === 'up' ? 'text-teal-ink' : b === 'dn' ? 'text-loss-ink' : 'text-ink-muted'}"
 				aria-hidden="true">{b ? MARK[b] : '–'}</span
 			>
 			<span class="sr-only">{tf} {b ? WORD[b] : 'no structure'}</span>

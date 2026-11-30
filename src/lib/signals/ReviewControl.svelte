@@ -20,12 +20,13 @@
 	const off = $derived(reason != null || busy);
 	const LABEL = { valid: 'Valid', invalid: 'Invalid' } as const;
 
-	// Pressing the current verdict again clears it. A failure keeps what was on screen.
+	// Pressing the current verdict again clears it, unless the note changed: then it saves the note.
+	// A failure keeps what was on screen.
 	async function choose(v: 'valid' | 'invalid') {
 		busy = true;
 		error = null;
 		try {
-			if (review?.verdict === v) {
+			if (review?.verdict === v && note.trim() === (review.note ?? '')) {
 				await unwrap(api.DELETE('/signals/{id}/review', { params: { path: { id: signal.id } } }));
 				review = null;
 			} else {

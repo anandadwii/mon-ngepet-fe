@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/svelte';
 import { http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Metrics, PerformanceSummary } from '#lib/api/types.ts';
 import { server } from '#lib/mocks/server.ts';
 import { mock } from '#lib/mocks/state.ts';
@@ -100,5 +100,20 @@ describe('performance summary', () => {
 	it('Modes tab on bot-v3 says v4 only', async () => {
 		view('?source=bot-v3&mode=moderate&tab=modes');
 		expect(await screen.findByText('Mode comparison is v4 only')).toBeTruthy();
+	});
+
+	it('Modes tab forwards the engine filter', async () => {
+		let seen: URL | null = null;
+		server.use(
+			http.get('*/api/v1/performance/summary', ({ request }) => {
+				seen = new URL(request.url);
+				return HttpResponse.json(summary([], metrics({})));
+			})
+		);
+		view('?source=bot-v4&mode=moderate&engine=fib&tab=modes');
+		await vi.waitFor(() => expect(seen).not.toBeNull());
+		expect(seen!.searchParams.get('engine')).toBe('fib');
+		expect(seen!.searchParams.get('group_by')).toBe('mode');
+		expect(seen!.searchParams.get('mode')).toBeNull();
 	});
 });

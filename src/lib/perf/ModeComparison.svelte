@@ -13,6 +13,7 @@
 		if (scope.source !== 'bot-v4') return;
 		const query: Record<string, string> = { source: 'bot-v4', group_by: 'mode' };
 		if (scope.shadow) query.shadow = 'true';
+		if (scope.engine) query.engine = scope.engine; // config_id stays out: ids are per mode
 		if (scope.from) query.from = scope.from;
 		if (scope.to) query.to = scope.to;
 		let stale = false;

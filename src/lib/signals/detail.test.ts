@@ -83,4 +83,23 @@ describe('signal detail', () => {
 		await screen.findByText(`#${s.id}`, { exact: false });
 		expect(screen.queryByRole('button', { name: 'Valid' })).toBeNull();
 	});
+
+	it('pressing the current verdict with a changed note saves the note, not a clear', async () => {
+		const s = find((x) => x.source === 'bot-v4' && x.review?.verdict === 'valid' && !x.review.note);
+		view(s.id);
+		const valid = await screen.findByRole('button', { name: 'Valid' });
+		await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'clean retest' } });
+		await fireEvent.click(valid);
+		await vi.waitFor(() => expect(mock.db.signals.find((x) => x.id === s.id)!.review?.note).toBe('clean retest'));
+		expect(mock.db.signals.find((x) => x.id === s.id)!.review?.verdict).toBe('valid');
+		expect(valid.getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('down bias uses the loss colour, never the fault colour', async () => {
+		const s = find((x) => x.source === 'bot-v4' && x.bias?.H1 === 'dn');
+		const { container } = view(s.id);
+		await screen.findByText('H1 down');
+		expect(container.querySelector('.text-fault-ink')).toBeNull();
+		expect(container.querySelector('.text-loss-ink')).toBeTruthy();
+	});
 });
