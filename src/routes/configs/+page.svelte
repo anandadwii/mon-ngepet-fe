@@ -7,7 +7,6 @@
 
 <svelte:head><title>Configs · mon-ngepet</title></svelte:head>
 
-<h1 class="mb-6 text-3xl font-extrabold">Configs</h1>
 <ConfigsView
 	url={new URL(page.url.href)}
 	role={session.me?.role}

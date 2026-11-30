@@ -13,15 +13,16 @@
 	const toneOf = { active: 'accent', proposed: 'neutral', retired: 'neutral', rejected: 'neutral' } as const;
 </script>
 
-<article class="flex flex-col gap-3 rounded-base p-5 shadow-extruded-sm">
+<article class="flex flex-col gap-3 rounded-base p-5 shadow-inset-sm">
 	<header class="flex flex-wrap items-baseline gap-2">
 		<h4 class="font-display text-lg font-bold">#{config.id}</h4>
 		<Badge tone={toneOf[config.status]}>{config.status}</Badge>
 		{#if config.parent_id != null}<span class="text-sm text-ink-muted">from #{config.parent_id}</span>{/if}
-		<span class="text-sm text-ink-muted">· {config.created_by}</span>
-		{#if config.status === 'active' && config.activated_at}
-			<span class="text-sm text-ink-muted">· active since {fmtWib(config.activated_at, 'datetime')}</span>
-		{/if}
+		<span class="text-sm text-ink-muted"
+			>{config.parent_id != null ? '· ' : ''}{config.created_by}{config.status === 'active' && config.activated_at
+				? ` · active since ${fmtWib(config.activated_at, 'datetime')}`
+				: ''}</span
+		>
 	</header>
 
 	{#if config.rationale}<p class="text-sm">{config.rationale}</p>{/if}
@@ -43,5 +44,5 @@
 		<DiffList diff={config.diff_vs_parent} />
 	{/if}
 
-	{#if children}<div class="flex flex-wrap gap-4 pt-1">{@render children()}</div>{/if}
+	{#if children}<div class="flex flex-wrap gap-4 pt-2">{@render children()}</div>{/if}
 </article>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Card from '#lib/ui/Card.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import ShadowBanner from '#lib/ui/ShadowBanner.svelte';
 	import ScopeBar from './ScopeBar.svelte';
@@ -19,21 +20,28 @@
 	const go = (s = scope, t: Tab = tab) => onquery({ ...scopeToQuery(s), ...(t === 'summary' ? {} : { tab: t }) });
 </script>
 
-<div class="flex flex-col gap-6">
+<PageHeader title="Performance">
+	{#snippet meta()}One bot and one mode at a time, never summed across them{/snippet}
+	{#snippet actions()}
+		<Segmented
+			label="View"
+			value={tab}
+			options={[
+				{ value: 'summary', label: 'Summary' },
+				{ value: 'equity', label: 'Equity' },
+				{ value: 'breakdown', label: 'Breakdown' },
+				{ value: 'calendar', label: 'Calendar' }
+			]}
+			onchange={(t) => go(scope, t as Tab)}
+			fill
+		/>
+	{/snippet}
+</PageHeader>
+
+<div class="flex flex-col gap-6 md:gap-8">
 	<Card>
 		<ScopeBar value={scope} onchange={(s) => go(s)} />
 	</Card>
-	<Segmented
-		label="View"
-		value={tab}
-		options={[
-			{ value: 'summary', label: 'Summary' },
-			{ value: 'equity', label: 'Equity' },
-			{ value: 'breakdown', label: 'Breakdown' },
-			{ value: 'calendar', label: 'Calendar' }
-		]}
-		onchange={(t) => go(scope, t as Tab)}
-	/>
 	{#if scope.shadow}<ShadowBanner />{/if}
 	<Card>
 		{#if tab === 'summary'}

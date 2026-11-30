@@ -8,17 +8,17 @@
 	const MODES = ['safe', 'moderate', 'aggressive'] as const;
 </script>
 
-<Card>
-	<div class="flex flex-wrap items-center gap-3">
-		<h2 class="text-xl">bot v3</h2>
+<Card title="bot v3">
+	{#snippet meta()}
 		<Badge tone="neutral">Frozen — live status unavailable</Badge>
-	</div>
-	<dl class="mt-5 grid gap-3 sm:grid-cols-3">
+	{/snippet}
+	<p class="mb-3 text-sm font-medium text-ink-muted">Last signal</p>
+	<dl class="flex flex-col gap-3 text-sm">
 		{#each MODES as m (m)}
 			{@const at = status.v3.last_signal_at[m]}
-			<div class="rounded-base p-4 shadow-inset-sm">
-				<dt class="text-sm font-medium text-ink-muted">{m} · last signal</dt>
-				<dd class="mt-1">{at ? `${fmtWib(at, 'short')} WIB` : 'No signals yet'}</dd>
+			<div class="flex items-baseline justify-between gap-4 rounded-base px-4 py-3 shadow-inset-sm">
+				<dt class="font-medium">{m}</dt>
+				<dd class="text-right {at ? '' : 'text-ink-muted'}">{at ? `${fmtWib(at, 'short')} WIB` : 'No signals yet'}</dd>
 			</div>
 		{/each}
 	</dl>

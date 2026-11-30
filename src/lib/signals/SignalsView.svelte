@@ -67,30 +67,34 @@
 	}
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6 md:gap-8">
 	<Card>
 		<Filters value={filters} onchange={(f) => onquery(filtersToQuery(f))} />
 	</Card>
 
 	{#if filters.shadow}<ShadowBanner />{/if}
 
-	<Card>
-		<div class="mb-4 flex flex-wrap items-center justify-between gap-4">
-			<h2 class="text-xl">{filters.source}{filters.mode ? ` · ${filters.mode}` : ''}</h2>
-			<div class="flex flex-col items-end gap-1">
+	<Card title="{filters.source}{filters.mode ? ` · ${filters.mode}` : ''}">
+		{#snippet meta()}
+			{#if rows.length}<span class="text-sm text-ink-muted">{rows.length}{cursor ? '+' : ''} shown</span>{/if}
+		{/snippet}
+		{#snippet actions()}
+			<div class="flex flex-col items-start gap-1 lg:items-end">
 				<Button onclick={exportCsv} disabledReason={exporting ? 'Preparing CSV…' : null}>Export CSV</Button>
-				{#if exportError}<p role="alert" class="text-sm">{exportError}</p>{/if}
+				{#if exportError}<p role="alert" class="text-sm text-fault-ink">{exportError}</p>{/if}
 			</div>
-		</div>
+		{/snippet}
 		{#if error}
 			<p role="alert" class="text-fault-ink">{error}</p>
-		{:else if rows.length === 0 && !loading}
-			<p class="text-ink-muted">No signals match these filters.</p>
+		{:else if rows.length === 0}
+			<p class="rounded-base p-5 text-ink-muted shadow-inset-sm">
+				{loading ? 'Loading signals…' : 'No signals match these filters.'}
+			</p>
 		{:else}
 			<SignalTable {rows} />
 		{/if}
 		{#if cursor}
-			<div class="mt-6 flex justify-center">
+			<div class="mt-8 flex justify-center">
 				<Button onclick={more} disabledReason={loading ? 'Loading…' : null}>Load more</Button>
 			</div>
 		{/if}

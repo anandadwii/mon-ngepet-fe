@@ -112,6 +112,16 @@
 	::placeholder {
 		color: var(--ink-muted);
 	}
+	::selection {
+		background: color-mix(in oklab, var(--violet) 22%, transparent);
+	}
+	input,
+	textarea {
+		caret-color: var(--violet);
+	}
+	input[type='checkbox'] {
+		accent-color: var(--violet);
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

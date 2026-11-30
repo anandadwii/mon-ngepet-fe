@@ -37,7 +37,7 @@
 	{@render children()}
 {:else if session.me}
 	<Nav me={session.me} />
-	<main class="mx-auto max-w-7xl px-4 pt-6 pb-28 md:px-6 md:pb-12">
+	<main class="mx-auto box-content max-w-7xl px-4 pt-6 pb-28 md:px-6 md:pb-12">
 		{@render children()}
 	</main>
 {:else if !session.loaded}

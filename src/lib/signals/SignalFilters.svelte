@@ -37,16 +37,31 @@
 	const id = $props.id();
 </script>
 
-<div class="flex flex-col gap-4">
-	<Segmented
-		label="Source"
-		value={value.source}
-		options={[
-			{ value: 'bot-v4', label: 'bot-v4' },
-			{ value: 'bot-v3', label: 'bot-v3' }
-		]}
-		onchange={(v) => set('source', v as SignalFilters['source'])}
-	/>
+<div class="flex flex-col gap-5">
+	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+		<Segmented
+			label="Source"
+			value={value.source}
+			options={[
+				{ value: 'bot-v4', label: 'bot-v4' },
+				{ value: 'bot-v3', label: 'bot-v3' }
+			]}
+			onchange={(v) => set('source', v as SignalFilters['source'])}
+		/>
+		<div class="flex items-center gap-2">
+			<label class="flex min-h-11 items-center gap-2 text-sm font-medium {v3 ? 'opacity-60' : ''}">
+				<input
+					type="checkbox"
+					class="min-h-0"
+					disabled={v3}
+					checked={value.shadow}
+					onchange={(e) => set('shadow', e.currentTarget.checked)}
+				/>
+				Shadow rows only
+			</label>
+			{#if v3}<span class="text-xs text-ink-muted">v4 only</span>{/if}
+		</div>
+	</div>
 	<div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8">
 		<label class={field}
 			>Mode
@@ -116,18 +131,5 @@
 			>To (WIB)
 			<input type="date" value={value.to ?? ''} onchange={(e) => set('to', e.currentTarget.value)} />
 		</label>
-	</div>
-	<div class="flex flex-col gap-1">
-		<label class="flex min-h-11 items-center gap-2 text-sm font-medium {v3 ? 'opacity-60' : ''}">
-			<input
-				type="checkbox"
-				class="min-h-0"
-				disabled={v3}
-				checked={value.shadow}
-				onchange={(e) => set('shadow', e.currentTarget.checked)}
-			/>
-			Shadow rows only
-		</label>
-		{#if v3}<span class="text-xs text-ink-muted">v4 only</span>{/if}
 	</div>
 </div>

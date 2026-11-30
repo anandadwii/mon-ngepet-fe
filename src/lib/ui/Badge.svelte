@@ -14,6 +14,6 @@
 	};
 </script>
 
-<span class="inline-flex items-center rounded-full px-3 py-1 text-xs font-medium shadow-inset-sm {ink[tone]}">
+<span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium shadow-inset-sm {ink[tone]}">
 	{@render children()}
 </span>

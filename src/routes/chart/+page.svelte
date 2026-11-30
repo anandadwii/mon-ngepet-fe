@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import ChartView from '#lib/chart/ChartView.svelte';
@@ -6,7 +7,9 @@
 
 <svelte:head><title>Chart · mon-ngepet</title></svelte:head>
 
-<h1 class="mb-6 text-3xl font-extrabold">Chart</h1>
+<PageHeader title="Chart">
+	{#snippet meta()}XAUUSD · candles from the bots' feed · times in WIB{/snippet}
+</PageHeader>
 <ChartView
 	url={new URL(page.url.href)}
 	onquery={(q) => goto(`?${new URLSearchParams(q)}`, { replace: true, reset: false })}

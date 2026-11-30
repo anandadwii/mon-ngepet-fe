@@ -33,7 +33,7 @@
 	const ink = { pos: 'text-teal-ink', neg: 'text-loss-ink', neutral: 'text-ink', muted: 'text-ink-muted' };
 	const val = (m: Metrics, x: number | null) => ink[tone(x, m.low_sample)];
 	const plain = (m: Metrics) => (m.low_sample ? 'text-ink-muted' : '');
-	const td = 'flex justify-between gap-4 py-1 md:table-cell md:px-3 md:py-2.5 md:text-right';
+	const td = 'flex justify-between gap-3 md:table-cell md:px-3 md:py-2.5 md:text-right md:last:pr-0';
 	const lbl = 'text-ink-muted md:hidden';
 	const heads = $derived([
 		'n', 'Filled', 'Resolved', 'Wins', 'Losses', 'Win rate', 'Total R', 'Expectancy',
@@ -64,24 +64,24 @@
 		<caption class="sr-only">{title}</caption>
 		<thead class="hidden md:table-header-group">
 			<tr class="text-ink-muted">
-				<th class="px-3 py-2 text-left font-medium">{first}</th>
-				{#each heads as h (h)}<th class="px-3 py-2 text-right font-medium">{h}</th>{/each}
+				<th class="px-3 pb-3 pl-0 text-left font-medium">{first}</th>
+				{#each heads as h (h)}<th class="px-3 pb-3 text-right font-medium last:pr-0">{h}</th>{/each}
 			</tr>
 		</thead>
-		<tbody class="flex flex-col gap-3 md:table-row-group">
+		<tbody class="grid gap-3 md:table-row-group">
 			{#each s.rows as r (r.key)}
 				<tr
 					data-testid="{testid}-{r.key}"
 					data-low={r.metrics.low_sample}
-					class="block rounded-base p-4 shadow-extruded-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
+					class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-base p-4 shadow-inset-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
 				>
-					<th scope="row" class="block py-1 text-left font-medium md:table-cell md:px-3 md:py-2.5">{label(r.key)}</th>
+					<th scope="row" class="col-span-2 pb-1 text-left font-medium md:table-cell md:px-3 md:py-2.5 md:pl-0">{label(r.key)}</th>
 					{@render cells(r.metrics)}
 				</tr>
 			{/each}
 			{#if totals}
-				<tr class="block rounded-base p-4 shadow-inset-sm md:table-row md:rounded-none md:p-0 md:shadow-none">
-					<th scope="row" class="block py-1 text-left font-bold md:table-cell md:px-3 md:py-3"
+				<tr class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-base p-4 shadow-inset-deep md:table-row md:rounded-none md:p-0 md:shadow-none">
+					<th scope="row" class="col-span-2 pb-1 text-left font-bold md:table-cell md:px-3 md:py-3 md:pl-0"
 						>Totals · {scope.mode}</th
 					>
 					{@render cells(s.totals)}
@@ -111,7 +111,7 @@
 		</div>
 		{@render table('Summary', data, groupBy === 'day' ? 'Day' : 'Week', (k) => k, true, 'summary-row')}
 		{#if byConfig && byConfig.rows.length}
-			<h3 class="mt-4 text-lg">By config</h3>
+			<h3 class="mt-6 text-lg">By config</h3>
 			{@render table('By config', byConfig, 'Config', (k) => `#${k}`, false, 'config-row')}
 		{/if}
 	</div>

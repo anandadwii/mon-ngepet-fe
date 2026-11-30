@@ -66,6 +66,13 @@ export function signedR(r: number | null): string {
 	return `${r > 0 ? '+' : MINUS}${abs}R`;
 }
 
+export function signedPips(x: number | null): string {
+	if (x == null) return '—';
+	const abs = Math.abs(x).toFixed(1);
+	if (abs === '0.0') return '0.0';
+	return `${x > 0 ? '+' : MINUS}${abs}`;
+}
+
 export function pct(x: number | null): string {
 	return x == null ? '—' : `${(x * 100).toFixed(1)}%`;
 }

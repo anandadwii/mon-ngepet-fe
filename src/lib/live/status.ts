@@ -22,3 +22,8 @@ export function rowAction(sig: Signal): 'cancel' | 'close' | null {
 	if (sig.status === 'triggered') return 'close';
 	return null;
 }
+
+/** Desired state (bot_settings) wins; the heartbeat is the fallback before settings exist. */
+export function isPaused(s: Status): boolean {
+	return s.v4.settings?.paused ?? s.v4.heartbeat?.payload.paused ?? false;
+}

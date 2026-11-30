@@ -10,6 +10,7 @@
 	import ProposeForm from './ProposeForm.svelte';
 	import { roleReason } from '#lib/auth/can.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import PageHeader from '#lib/ui/PageHeader.svelte';
 
 	let {
 		url,
@@ -44,27 +45,38 @@
 	let proposing = $state<string | null>(null);
 </script>
 
-<div class="flex flex-col gap-6">
-	<Segmented
-		label="Bot version"
-		value={version}
-		options={[
-			{ value: 'v4', label: 'v4' },
-			{ value: 'v3', label: 'v3' }
-		]}
-		onchange={(v) => onquery(v === 'v3' ? { v: 'v3' } : {})}
-	/>
+<PageHeader title="Configs">
+	{#snippet meta()}Active, proposed and past parameters per mode{/snippet}
+	{#snippet actions()}
+		<Segmented
+			label="Bot version"
+			value={version}
+			options={[
+				{ value: 'v4', label: 'v4' },
+				{ value: 'v3', label: 'v3' }
+			]}
+			onchange={(v) => onquery(v === 'v3' ? { v: 'v3' } : {})}
+		/>
+	{/snippet}
+</PageHeader>
 
+<div class="flex flex-col gap-6 md:gap-8">
 	{#if version === 'v3'}
-		<p class="rounded-base px-4 py-3 text-sm shadow-inset-sm">v3 is frozen — read-only</p>
+		<p class="rounded-base px-5 py-4 text-sm shadow-inset-sm">v3 is frozen — read-only</p>
 	{/if}
 
 	{#if error}
 		<p role="alert" class="text-fault-ink">{error}</p>
 	{:else if list && list.version === version}
 		{#each list.modes as g (g.mode)}
-			<Card>
-				<h2 class="mb-4 text-xl">{version} · {g.mode}</h2>
+			<Card title="{version} · {g.mode}">
+				{#snippet actions()}
+					{#if version === 'v4' && proposing !== g.mode}
+						<Button disabledReason={roleReason(role, 'propose')} onclick={() => (proposing = g.mode)}
+							>Propose a change</Button
+						>
+					{/if}
+				{/snippet}
 				<div class="flex flex-col gap-6">
 					{#if g.active}
 						<ConfigCard config={g.active} />
@@ -72,22 +84,14 @@
 						<p class="text-ink-muted">No active config.</p>
 					{/if}
 
-					{#if version === 'v4'}
-						{#if proposing === g.mode}
-							<section class="flex flex-col gap-3 rounded-base p-5 shadow-inset-sm">
-								<div class="flex items-center justify-between gap-4">
-									<h3 class="text-base">Propose a change · {g.mode}</h3>
-									<button type="button" class="min-h-11 px-3 text-sm" onclick={() => (proposing = null)}>Close</button>
-								</div>
-								<ProposeForm group={g} {role} botDown={down} ondone={() => load(version)} />
-							</section>
-						{:else}
-							<div>
-								<Button disabledReason={roleReason(role, 'propose')} onclick={() => (proposing = g.mode)}
-									>Propose a change</Button
-								>
+					{#if version === 'v4' && proposing === g.mode}
+						<section class="flex flex-col gap-4 rounded-base p-5 shadow-inset-deep">
+							<div class="flex items-center justify-between gap-4">
+								<h3 class="text-base">Propose a change · {g.mode}</h3>
+								<button type="button" class="-mr-3 min-h-11 rounded-inner px-3 text-sm font-medium hover:text-violet-ink" onclick={() => (proposing = null)}>Close</button>
 							</div>
-						{/if}
+							<ProposeForm group={g} {role} botDown={down} ondone={() => load(version)} />
+						</section>
 					{/if}
 
 					{#if g.proposed.length}

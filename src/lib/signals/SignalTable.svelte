@@ -1,40 +1,66 @@
 <script lang="ts">
 	import type { Signal } from '#lib/api/types.ts';
 	import { fmtWib, price, signedR, tone } from '#lib/format.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	let { rows }: { rows: Signal[] } = $props();
 	const ink = { pos: 'text-teal-ink', neg: 'text-loss-ink', neutral: 'text-ink', muted: 'text-ink-muted' };
-	const td = 'flex justify-between gap-4 py-1 md:table-cell md:px-3 md:py-3';
-	const lbl = 'text-ink-muted md:hidden';
+	const th = 'px-3 pb-3 font-medium';
+	const cell = 'md:table-cell md:px-3 md:py-3 md:align-middle';
+	// phone: issued/mode/cfg ride on the meta line under the id, so their own cells hide
+	const deskOnly = `hidden ${cell}`;
+	const lbl = 'mr-1.5 text-ink-muted md:hidden';
 </script>
 
 <table class="block w-full text-sm md:table">
 	<thead class="hidden md:table-header-group">
 		<tr class="text-left text-ink-muted">
-			{#each ['Signal', 'Issued (WIB)', 'Mode', 'Status', 'Entry', 'SL', 'R', 'Cfg'] as h (h)}
-				<th class="px-3 py-2 font-medium">{h}</th>
-			{/each}
+			<th class="{th} pl-0">Signal</th>
+			<th class={th}>Issued (WIB)</th>
+			<th class={th}>Mode</th>
+			<th class={th}>Status</th>
+			<th class="{th} text-right">Entry</th>
+			<th class="{th} text-right">SL</th>
+			<th class="{th} text-right">R</th>
+			<th class="{th} pr-0 text-right">Cfg</th>
 		</tr>
 	</thead>
-	<tbody class="flex flex-col gap-3 md:table-row-group">
+	<tbody class="grid gap-3 md:table-row-group">
 		{#each rows as s (s.id)}
 			<tr
 				data-testid="signal-row-{s.id}"
-				class="block rounded-base p-4 shadow-extruded-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
+				class="relative grid grid-cols-2 gap-x-4 gap-y-1.5 rounded-base p-4 shadow-inset-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
 			>
-				<td class="block py-1 md:table-cell md:px-3 md:py-3">
-					<a href="/signals/{s.id}" class="font-medium text-violet-ink hover:underline">#{s.id}</a>
-					{s.direction === 'long' ? '▲ Long' : '▼ Short'}
-					{#if s.engine}<span class="text-ink-muted">· {s.engine}</span>{/if}
-					{#if s.shadow}<span class="text-ink-muted">· shadow</span>{/if}
+				<td class="col-span-2 pr-20 {cell} md:pr-3 md:pl-0">
+					<span class="inline-flex flex-wrap items-center gap-x-2.5">
+						<a
+							href="/signals/{s.id}"
+							class="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-medium text-violet-ink underline-offset-2 hover:underline"
+							>#{s.id}</a
+						>
+						<span class="inline-flex items-center gap-1">
+							<Icon name={s.direction === 'long' ? 'up' : 'down'} class="size-3.5" />
+							{s.direction === 'long' ? 'Long' : 'Short'}
+						</span>
+						{#if s.engine || s.shadow}
+							<span class="text-ink-muted"
+								>{[s.engine, s.shadow ? 'shadow' : null].filter(Boolean).join(' · ')}</span
+							>
+						{/if}
+					</span>
+					<span class="mt-0.5 block text-ink-muted md:hidden"
+						>{fmtWib(s.created_at, 'short')} · {s.mode}{s.config_id != null ? ` · cfg\u00a0#${s.config_id}` : ''}</span
+					>
 				</td>
-				<td class={td}><span class={lbl}>Issued</span>{fmtWib(s.created_at, 'short')}</td>
-				<td class={td}><span class={lbl}>Mode</span>{s.mode}</td>
-				<td class={td}><span class={lbl}>Status</span>{s.outcome ? `${s.status} · ${s.outcome}` : s.status}</td>
-				<td class={td}><span class={lbl}>Entry</span>{price(s.entry)}</td>
-				<td class={td}><span class={lbl}>SL</span>{price(s.sl)}</td>
-				<td class="{td} {ink[tone(s.r_net)]}"><span class={lbl}>R</span>{signedR(s.r_net)}</td>
-				<td class={td}><span class={lbl}>Cfg</span>{s.config_id != null ? `#${s.config_id}` : '—'}</td>
+				<td class="{deskOnly} whitespace-nowrap">{fmtWib(s.created_at, 'short')}</td>
+				<td class={deskOnly}>{s.mode}</td>
+				<td class="col-span-2 {cell}">{s.outcome ? `${s.status} · ${s.outcome}` : s.status}</td>
+				<td class="{cell} md:text-right"><span class={lbl}>Entry</span>{price(s.entry)}</td>
+				<td class="{cell} md:text-right"><span class={lbl}>SL</span>{price(s.sl)}</td>
+				<td class="absolute top-4 right-4 font-medium md:static md:font-normal {cell} md:text-right {ink[tone(s.r_net)]}"
+					>{signedR(s.r_net)}</td
+				>
+				<td class="{deskOnly} md:pr-0 md:text-right">{s.config_id != null ? `#${s.config_id}` : '—'}</td>
 			</tr>
 		{/each}
 	</tbody>

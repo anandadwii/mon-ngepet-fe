@@ -2,76 +2,115 @@
 	import type { Role, Signal } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
 	import { age, fmtWib, price } from '#lib/format.ts';
+	import Badge from '#lib/ui/Badge.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { rowAction } from './status.ts';
 
 	let {
 		rows,
 		role,
 		botDown,
+		paused,
 		nowMs,
 		onchange
-	}: { rows: Signal[]; role: Role | undefined; botDown: boolean; nowMs: number; onchange: () => void } =
-		$props();
+	}: {
+		rows: Signal[];
+		role: Role | undefined;
+		botDown: boolean;
+		paused: boolean;
+		nowMs: number;
+		onchange: () => void;
+	} = $props();
 
-	const td = 'flex justify-between gap-4 py-1 md:table-cell md:px-3 md:py-3 md:text-right';
-	const label = 'text-ink-muted md:hidden';
-	const tps = (s: Signal) => [s.tp1, s.tp2, s.tp3, s.tp4];
+	const th = 'px-3 pb-3 text-sm font-medium text-ink-muted';
+	const lbl = 'mr-1.5 text-ink-muted xl:hidden';
+	const tps = (s: Signal) =>
+		[s.tp1, s.tp2, s.tp3, s.tp4].flatMap((p, i) =>
+			p == null ? [] : [{ k: i + 1, p, hit: s.tp_hits.find((h) => h.k === i + 1) }]
+		);
+	const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 </script>
 
 {#if rows.length === 0}
-	<p class="text-ink-muted">No live signals right now.</p>
+	<div class="rounded-base p-5 shadow-inset-sm">
+		<p class="font-medium">No live signals right now.</p>
+		<p class="mt-1 text-sm text-ink-muted">
+			{#if botDown}
+				bot v4 isn't reporting, so new signals can't arrive until it's back.
+			{:else if paused}
+				bot v4 is paused. New signals start again after Resume all.
+			{:else}
+				bot v4 is watching all three modes. New signals show here within 15 s.
+			{/if}
+		</p>
+	</div>
 {:else}
-	<table class="block w-full text-sm md:table">
-		<thead class="hidden md:table-header-group">
-			<tr class="text-left text-ink-muted">
-				<th class="px-3 py-2 font-medium">Signal</th>
-				<th class="px-3 py-2 text-right font-medium">Status</th>
-				<th class="px-3 py-2 text-right font-medium">Entry</th>
-				<th class="px-3 py-2 text-right font-medium">SL</th>
-				<th class="px-3 py-2 text-right font-medium">TP1–4</th>
-				<th class="px-3 py-2 text-right font-medium">TP hits</th>
-				<th class="px-3 py-2 text-right font-medium">Age</th>
-				<th class="px-3 py-2 text-right font-medium">Cfg</th>
-				<th class="px-3 py-2"><span class="sr-only">Action</span></th>
+	<table class="block w-full text-sm xl:table">
+		<thead class="hidden xl:table-header-group">
+			<tr class="text-left">
+				<th class="{th} pl-0">Signal</th>
+				<th class={th}>Status</th>
+				<th class="{th} text-right">Entry</th>
+				<th class="{th} text-right">SL</th>
+				<th class={th}>TP1–4</th>
+				<th class="{th} text-right">Age</th>
+				<th class="{th} pr-0"><span class="sr-only">Action</span></th>
 			</tr>
 		</thead>
-		<tbody class="flex flex-col gap-4 md:table-row-group">
+		<tbody class="grid gap-4 xl:table-row-group">
 			{#each rows as s (s.source + s.id)}
 				{@const act = rowAction(s)}
 				<tr
 					data-testid="signal-{s.id}"
 					data-source={s.source}
-					class="block rounded-container p-5 shadow-extruded-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
+					class="relative grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-base p-5 shadow-inset-sm md:grid-cols-[minmax(8rem,auto)_minmax(8rem,auto)_1fr_auto] md:gap-x-6 xl:table-row xl:rounded-none xl:p-0 xl:shadow-none"
 				>
-					<td class="block py-1 md:table-cell md:px-3 md:py-3">
-						<a href="/signals/{s.id}" class="font-medium text-violet-ink underline-offset-2 hover:underline"
-							>#{s.id}</a
-						>
-						<span class="ml-1">
-							{s.direction === 'long' ? '▲ Long' : '▼ Short'}
-						</span>
-						<span class="block text-ink-muted"
-							>{s.source} · {s.mode}{s.engine ? ` · ${s.engine}` : ''}</span
+					<td class="col-span-2 pr-24 md:col-span-3 md:pr-0 xl:py-3.5 xl:pr-3 xl:pl-0 xl:align-middle">
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+							<a
+								href="/signals/{s.id}"
+								class="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-medium text-violet-ink underline-offset-2 hover:underline">#{s.id}</a
+							>
+							<span class="inline-flex items-center gap-1 font-medium">
+								<Icon name={s.direction === 'long' ? 'up' : 'down'} class="size-3.5" />
+								{s.direction === 'long' ? 'Long' : 'Short'}
+							</span>
+						</div>
+						<span class="mt-0.5 block text-ink-muted"
+							>{s.source} · {s.mode}{s.engine ? ` · ${s.engine}` : ''}{s.config_id != null
+								? ` · cfg\u00a0#${s.config_id}`
+								: ''}<span class="xl:hidden">{` · ${age(s.created_at, nowMs)} ago`}</span></span
 						>
 					</td>
-					<td class={td}><span class={label}>Status</span>{s.status}</td>
-					<td class={td}><span class={label}>Entry</span>{price(s.entry)}</td>
-					<td class={td}><span class={label}>SL</span>{price(s.sl)}</td>
-					<td class={td}
-						><span class={label}>TP1–4</span>{tps(s)
-							.filter((t) => t != null)
-							.map((t) => price(t))
-							.join(' · ')}</td
+					<td class="absolute top-5 right-5 md:static md:col-start-4 md:row-start-1 md:justify-self-end xl:px-3 xl:py-3.5 xl:align-middle">
+						<Badge tone="neutral">{cap(s.status)}</Badge>
+					</td>
+					<td class="md:col-start-1 md:row-start-2 xl:px-3 xl:py-3.5 xl:text-right xl:align-middle"
+						><span class={lbl}>Entry</span>{price(s.entry)}</td
 					>
-					<td class={td}
-						><span class={label}>TP hits</span>{s.tp_hits.length
-							? s.tp_hits.map((h) => `TP${h.k} ✓ ${fmtWib(h.at, 'time')}`).join(', ')
-							: '—'}</td
+					<td class="md:col-start-2 md:row-start-2 xl:px-3 xl:py-3.5 xl:text-right xl:align-middle"
+						><span class={lbl}>SL</span>{price(s.sl)}</td
 					>
-					<td class={td}><span class={label}>Age</span>{age(s.created_at, nowMs)}</td>
-					<td class={td}><span class={label}>Cfg</span>{s.config_id != null ? `#${s.config_id}` : '—'}</td>
-					<td class="block pt-3 md:table-cell md:px-3 md:py-3 md:text-right">
-						{#if act === 'cancel'}
+					<td class="col-span-2 flex items-baseline md:col-span-3 md:col-start-1 md:row-start-3 xl:table-cell xl:px-3 xl:py-3.5 xl:align-middle">
+						<span class={lbl}>TP</span>
+						<span class="inline-flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+							{#each tps(s) as t (t.k)}
+								<span
+									class="inline-flex items-center gap-1 {t.hit ? 'font-medium text-teal-ink' : ''}"
+									title={t.hit ? `TP${t.k} hit ${fmtWib(t.hit.at, 'time')} WIB` : `TP${t.k}`}
+								>
+									{#if t.hit}<Icon name="check" class="size-3.5" /><span class="sr-only"
+											>TP{t.k} hit at {fmtWib(t.hit.at, 'time')} WIB:</span
+										>{/if}{price(t.p)}
+								</span>
+							{/each}
+						</span>
+					</td>
+					<td class="hidden whitespace-nowrap xl:table-cell xl:px-3 xl:py-3.5 xl:text-right xl:align-middle"
+						>{age(s.created_at, nowMs)}</td
+					>
+					<td class="col-span-2 pt-1.5 empty:hidden md:col-span-1 md:col-start-4 md:row-span-2 md:row-start-2 md:self-end md:justify-self-end md:pt-0 xl:empty:table-cell xl:py-3.5 xl:pr-0 xl:pl-3 xl:text-right xl:align-middle"
+						>{#if act === 'cancel'}
 							<CommandButton
 								label="Cancel"
 								action="cancel"
@@ -93,8 +132,8 @@
 								confirmLabel="Close at market"
 								ondone={onchange}>Closes at the last M1 close. The R is recorded.</CommandButton
 							>
-						{/if}
-					</td>
+						{/if}</td
+					>
 				</tr>
 			{/each}
 		</tbody>

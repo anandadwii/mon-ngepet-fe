@@ -65,37 +65,49 @@
 
 	const canAdd = $derived(Number.isInteger(newId) && (newId ?? 0) > 0 && newName.trim() !== '');
 	const field = 'flex flex-col gap-1 text-sm font-medium';
+	const th = 'px-3 pb-3 font-medium';
+	const cell = 'md:table-cell md:px-3 md:py-3 md:align-middle';
 </script>
 
 {#if !owner}
 	<Card><p class="text-ink-muted">Owner only</p></Card>
 {:else}
-	<div class="flex flex-col gap-6">
+	<div class="flex flex-col gap-6 md:gap-8">
 		{#if notice}<p role="alert" class="text-fault-ink">{notice}</p>{/if}
 		{#if error}<p role="alert" class="text-fault-ink">{error}</p>{/if}
 
-		<Card>
-			<h2 class="mb-4 text-xl">Members</h2>
+		<Card title="Members">
+			{#snippet meta()}
+				{#if users.length}
+					<span class="text-sm text-ink-muted">{users.filter((u) => u.active).length} active · {users.length} total</span>
+				{/if}
+			{/snippet}
 			<table class="block w-full text-sm md:table">
 				<thead class="hidden md:table-header-group">
 					<tr class="text-left text-ink-muted">
-						{#each ['Name', 'Telegram id', 'Role', 'Status', 'Added (WIB)', ''] as h (h)}
-							<th class="px-3 py-2 font-medium">{h}</th>
-						{/each}
+						<th class="{th} pl-0">Name</th>
+						<th class={th}>Telegram id</th>
+						<th class={th}>Role</th>
+						<th class={th}>Status</th>
+						<th class={th}>Added (WIB)</th>
+						<th class="{th} pr-0"><span class="sr-only">Action</span></th>
 					</tr>
 				</thead>
-				<tbody class="flex flex-col gap-3 md:table-row-group">
+				<tbody class="grid gap-3 md:table-row-group">
 					{#each users as u (u.telegram_id)}
 						<tr
 							data-testid="user-{u.telegram_id}"
-							class="block rounded-base p-4 shadow-extruded-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
+							class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-base p-4 shadow-inset-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
 						>
-							<td class="block py-1 md:table-cell md:px-3 md:py-3">
+							<td class="col-span-2 {cell} md:pl-0">
 								<span class="font-medium">{u.display_name}</span>
 								{#if u.username}<span class="text-ink-muted">@{u.username}</span>{/if}
+								<span class="block text-ink-muted md:hidden"
+									>{u.telegram_id} · {u.active ? 'Active' : 'Deactivated'} · added {fmtWib(u.created_at, 'date')}</span
+								>
 							</td>
-							<td class="block py-1 md:table-cell md:px-3 md:py-3">{u.telegram_id}</td>
-							<td class="block py-1 md:table-cell md:px-3 md:py-3">
+							<td class="hidden {cell}">{u.telegram_id}</td>
+							<td class="row-start-2 {cell}">
 								<select
 									aria-label="Role for {u.display_name}"
 									value={u.role}
@@ -107,11 +119,11 @@
 									<option value="owner">owner</option>
 								</select>
 							</td>
-							<td class="block py-1 md:table-cell md:px-3 md:py-3 {u.active ? '' : 'text-ink-muted'}">
+							<td class="hidden {cell} {u.active ? '' : 'text-ink-muted'}">
 								{u.active ? 'Active' : 'Deactivated'}
 							</td>
-							<td class="block py-1 md:table-cell md:px-3 md:py-3">{fmtWib(u.created_at, 'date')}</td>
-							<td class="block pt-2 md:table-cell md:px-3 md:py-3">
+							<td class="hidden {cell}">{fmtWib(u.created_at, 'date')}</td>
+							<td class="row-start-2 justify-self-end {cell} md:pr-0 md:text-right">
 								{#if u.active}
 									<Button onclick={() => (deactivating = u)}>Deactivate</Button>
 								{:else}
@@ -124,10 +136,9 @@
 			</table>
 		</Card>
 
-		<Card>
-			<h2 class="mb-4 text-xl">Add a member</h2>
+		<Card title="Add a member">
 			<form
-				class="grid gap-4 md:grid-cols-[1fr_1fr_auto_auto] md:items-end"
+				class="grid gap-4 md:grid-cols-[1fr_1fr_auto_auto] md:items-start md:gap-x-5"
 				onsubmit={(e) => {
 					e.preventDefault();
 					if (canAdd) add();
@@ -149,7 +160,10 @@
 						<option value="owner">owner</option>
 					</select>
 				</label>
-				<Button type="submit" variant="primary" disabledReason={canAdd ? null : 'Enter an id and a name'}>Add</Button>
+				<!-- top-aligned so the hint under the button doesn't lift it off the inputs' line -->
+				<div class="md:mt-[22px]">
+					<Button type="submit" variant="primary" disabledReason={canAdd ? null : 'Enter an id and a name'}>Add</Button>
+				</div>
 			</form>
 		</Card>
 	</div>

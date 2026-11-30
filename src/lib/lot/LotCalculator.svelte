@@ -37,7 +37,7 @@
 	const field = 'flex flex-col gap-1 text-sm font-medium';
 </script>
 
-<div class="grid gap-6 md:grid-cols-2">
+<div class="grid gap-6 md:grid-cols-2 md:gap-8">
 	<form class="grid gap-4" onsubmit={(e) => e.preventDefault()}>
 		<label class={field} for="{id}-bal"
 			>Balance (USD)
@@ -60,7 +60,7 @@
 
 	<div class="flex flex-col gap-4" aria-live="polite">
 		{#if 'error' in result}
-			<p class="text-ink-muted">{result.error}</p>
+			<p class="rounded-base p-5 text-ink-muted shadow-inset-sm">{result.error}</p>
 		{:else}
 			<div class="rounded-base p-5 shadow-inset-deep">
 				<div class="text-sm font-medium text-ink-muted">Lot size</div>
@@ -76,8 +76,8 @@
 			{#if result.ladder.length}
 				<ul class="grid gap-2 text-sm">
 					{#each result.ladder as l (l.k)}
-						<li class="flex justify-between rounded-inner px-4 py-2 shadow-inset-sm">
-							<span>TP{l.k} · {l.r.toFixed(2)}R</span><span>+{usd(l.usd)}</span>
+						<li class="flex justify-between rounded-inner px-4 py-2.5 shadow-inset-sm">
+							<span>TP{l.k} · {l.r.toFixed(2)}R</span><span class="font-medium text-teal-ink">+{usd(l.usd)}</span>
 						</li>
 					{/each}
 				</ul>

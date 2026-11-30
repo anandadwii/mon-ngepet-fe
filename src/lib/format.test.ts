@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { age, fmtWib, pct, pips, price, signedR, todayWib, tone, wibDay } from './format';
+import { age, fmtWib, pct, pips, price, signedPips, signedR, todayWib, tone, wibDay } from './format';
 
 describe('format (runs under TZ=America/New_York)', () => {
 	it('fmtWib renders WIB', () => {
@@ -30,6 +30,13 @@ describe('format (runs under TZ=America/New_York)', () => {
 		expect(signedR(-1.09)).toBe('−1.09R');
 		expect(signedR(0)).toBe('0.00R');
 		expect(signedR(null)).toBe('—');
+	});
+
+	it('signedPips', () => {
+		expect(signedPips(42)).toBe('+42.0');
+		expect(signedPips(-18.46)).toBe('−18.5');
+		expect(signedPips(0.02)).toBe('0.0');
+		expect(signedPips(null)).toBe('—');
 	});
 
 	it('numbers', () => {

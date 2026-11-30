@@ -36,48 +36,46 @@
 	});
 </script>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6 md:gap-8">
 	<Card>
-		<div class="flex flex-col gap-4">
+		<div class="flex flex-wrap items-center gap-x-6 gap-y-4">
 			<Segmented
 				label="Timeframe"
 				value={tf}
 				options={TFS.map((t) => ({ value: t, label: t }))}
 				onchange={(v) => go({ tf: v })}
+				fill
+				nowrap
 			/>
-			<div class="flex flex-wrap items-center gap-4">
-				<Segmented
-					label="Source"
-					value={source}
-					options={[
-						{ value: 'bot-v4', label: 'bot-v4' },
-						{ value: 'bot-v3', label: 'bot-v3' }
-					]}
-					onchange={(v) => go({ source: v, shadow: undefined, signal: undefined })}
+			<Segmented
+				label="Source"
+				value={source}
+				options={[
+					{ value: 'bot-v4', label: 'bot-v4' },
+					{ value: 'bot-v3', label: 'bot-v3' }
+				]}
+				onchange={(v) => go({ source: v, shadow: undefined, signal: undefined })}
+			/>
+			<Segmented
+				label="Mode"
+				value={mode}
+				options={MODES.map((m) => ({ value: m, label: m }))}
+				onchange={(v) => go({ mode: v, signal: undefined })}
+			/>
+			<label class="flex min-h-11 items-center gap-2 text-sm font-medium {source === 'bot-v3' ? 'opacity-60' : ''}">
+				<input
+					type="checkbox"
+					class="min-h-0"
+					disabled={source === 'bot-v3'}
+					checked={shadow}
+					onchange={(e) => go({ shadow: e.currentTarget.checked ? 'true' : undefined })}
 				/>
-				<Segmented
-					label="Mode"
-					value={mode}
-					options={MODES.map((m) => ({ value: m, label: m }))}
-					onchange={(v) => go({ mode: v, signal: undefined })}
-				/>
-				<label class="flex min-h-11 items-center gap-2 text-sm font-medium {source === 'bot-v3' ? 'opacity-60' : ''}">
-					<input
-						type="checkbox"
-						class="min-h-0"
-						disabled={source === 'bot-v3'}
-						checked={shadow}
-						onchange={(e) => go({ shadow: e.currentTarget.checked ? 'true' : undefined })}
-					/>
-					Show shadow
-				</label>
-			</div>
+				Show shadow
+			</label>
 		</div>
 	</Card>
 	<Card class="!p-3 md:!p-4">
 		<PriceChart {tf} {source} {mode} {shadow} focusSignalId={signalId} height={560} />
-		<p class="mt-3 text-sm text-ink-muted">
-			Candles from the bots' feed, times in WIB. Shadow signals are dashed and faded.
-		</p>
+		<p class="mt-3 px-1 text-sm text-ink-muted">Shadow signals are dashed and faded.</p>
 	</Card>
 </div>

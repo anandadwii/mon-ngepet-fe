@@ -5,5 +5,4 @@
 
 <svelte:head><title>Activity · mon-ngepet</title></svelte:head>
 
-<h1 class="mb-6 text-3xl font-extrabold">Activity</h1>
 <ActivityView role={session.me?.role} />
