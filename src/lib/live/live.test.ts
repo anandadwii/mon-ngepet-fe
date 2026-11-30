@@ -101,6 +101,20 @@ describe('live board', () => {
 		expect(screen.getByText('Muted')).toBeTruthy();
 	});
 
+	it('bias strip reads the heartbeat bias and dims when the bot is stale', async () => {
+		signIn('viewer');
+		const { unmount } = render(Page);
+		const strip = await screen.findByTestId('bias-strip');
+		expect(within(strip).getByText('D1 up')).toBeTruthy();
+		expect(within(strip).getByText('H1 down')).toBeTruthy();
+		expect(strip.dataset.dim).toBe('false');
+		unmount();
+		mock.stale = true;
+		render(Page);
+		expect((await screen.findByTestId('bias-strip')).dataset.dim).toBe('true');
+		expect(screen.getByText(/not updating/)).toBeTruthy();
+	});
+
 	it('v3 card is frozen', async () => {
 		signIn('viewer');
 		render(Page);

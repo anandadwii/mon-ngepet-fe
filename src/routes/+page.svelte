@@ -4,6 +4,7 @@
 	import { session } from '#lib/auth/session.svelte.ts';
 	import { fmtWib, todayWib } from '#lib/format.ts';
 	import BotV3Card from '#lib/live/BotV3Card.svelte';
+	import BiasStrip from '#lib/live/BiasStrip.svelte';
 	import BotV4Card from '#lib/live/BotV4Card.svelte';
 	import LiveSignals from '#lib/live/LiveSignals.svelte';
 	import TodayCloses from '#lib/live/TodayCloses.svelte';
@@ -73,6 +74,7 @@
 {#if status}
 	<div class="flex flex-col gap-6 md:gap-8">
 		<BotV4Card {status} role={session.me?.role} onchange={refresh} />
+		<BiasStrip {status} />
 
 		<Card title="Live signals">
 			{#snippet meta()}
