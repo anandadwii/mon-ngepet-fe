@@ -72,6 +72,58 @@ describe('mock api', () => {
 		expect(s.v4.heartbeat?.payload.paused).toBe(true);
 	});
 
+	it('set_muted goes queued → done and mutes the mode', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		await signIn(1001);
+		const { command } = await unwrap(
+			api.POST('/commands', { body: { type: 'set_muted', args: { mode: 'aggressive', muted: true } } })
+		);
+		vi.advanceTimersByTime(4000);
+		const done = await unwrap(api.GET('/commands/{id}', { params: { path: { id: command.id } } }));
+		expect(done.status).toBe('done');
+		const s = await unwrap(api.GET('/status'));
+		expect(s.v4.settings?.muted_modes).toEqual(['aggressive']);
+		expect(s.v4.heartbeat?.payload.modes.aggressive.muted).toBe(true);
+	});
+
+	it('review PUT then DELETE on a v4 signal; viewer is refused', async () => {
+		await signIn(1002);
+		const sig = mock.db.signals.find((x) => x.source === 'bot-v4' && !x.review)!;
+		const r = await unwrap(
+			api.PUT('/signals/{id}/review', { params: { path: { id: sig.id } }, body: { verdict: 'valid', note: 'clean' } })
+		);
+		expect(r).toMatchObject({ verdict: 'valid', note: 'clean', reviewer_name: 'Budi' });
+		const got = await unwrap(api.GET('/signals/{id}', { params: { path: { id: sig.id } } }));
+		expect(got.review?.verdict).toBe('valid');
+		await api.DELETE('/signals/{id}/review', { params: { path: { id: sig.id } } });
+		expect((await unwrap(api.GET('/signals/{id}', { params: { path: { id: sig.id } } }))).review).toBeNull();
+		const v3 = mock.db.signals.find((x) => x.source === 'bot-v3')!;
+		await expect(
+			unwrap(api.PUT('/signals/{id}/review', { params: { path: { id: v3.id } }, body: { verdict: 'valid' } }))
+		).rejects.toMatchObject({ status: 404 });
+		await signIn(1003);
+		await expect(
+			unwrap(api.PUT('/signals/{id}/review', { params: { path: { id: sig.id } }, body: { verdict: 'invalid' } }))
+		).rejects.toMatchObject({ status: 403 });
+	});
+
+	it('summary group_by=mode: three rows in mode order, no totals', async () => {
+		await signIn(1003);
+		const r = await unwrap(
+			api.GET('/performance/summary', { params: { query: { source: 'bot-v4', group_by: 'mode' } } })
+		);
+		expect(r.rows.map((x) => x.key)).toEqual(['safe', 'moderate', 'aggressive']);
+		expect(r.totals).toBeNull();
+		expect(r.rows[0].metrics.review).not.toBeNull();
+	});
+
+	it('v4 signals carry bias; some are reviewed', async () => {
+		const v4 = mock.db.signals.filter((x) => x.source === 'bot-v4');
+		expect(v4.every((x) => x.bias && 'D1' in x.bias)).toBe(true);
+		expect(v4.some((x) => x.review)).toBe(true);
+		expect(mock.db.signals.filter((x) => x.source === 'bot-v3').every((x) => x.bias === null && x.review === null)).toBe(true);
+	});
+
 	it('close at market on the triggered moderate signal', async () => {
 		vi.useFakeTimers({ toFake: ['Date'] });
 		await signIn(1002);

@@ -5,7 +5,9 @@ export type Action =
 	| 'resume'
 	| 'cancel'
 	| 'propose'
+	| 'review'
 	| 'set_forward_mode'
+	| 'set_muted'
 	| 'activate'
 	| 'reject'
 	| 'team'
@@ -15,7 +17,7 @@ const RANK: Record<Role, number> = { viewer: 0, operator: 1, owner: 2 };
 
 /** Role matrix, spec §6.4. */
 export function minRole(a: Action): Role {
-	return a === 'pause' || a === 'resume' || a === 'cancel' || a === 'propose' ? 'operator' : 'owner';
+	return a === 'pause' || a === 'resume' || a === 'cancel' || a === 'propose' || a === 'review' ? 'operator' : 'owner';
 }
 
 export function can(role: Role | undefined, a: Action): boolean {

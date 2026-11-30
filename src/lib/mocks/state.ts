@@ -58,6 +58,7 @@ export function resetMockState(): void {
 }
 
 const nowIso = () => new Date(Date.now()).toISOString();
+const MODES_ORDER: Mode[] = ['safe', 'moderate', 'aggressive'];
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const LADDER_PCT = [50, 30, 10, 10];
 const COST_R = 0.05;
@@ -190,6 +191,20 @@ function run(c: Command, name: string): Result {
 			mock.db.settings.updated_by = by;
 			mock.db.heartbeat.forward_mode = mode;
 			return { message: `Mode forward sekarang ${mode}.`, forward_mode: mode };
+		}
+		case 'set_muted': {
+			const mode = args.mode as Mode;
+			const muted = args.muted === true;
+			const rest = mock.db.settings.muted_modes.filter((m) => m !== mode);
+			mock.db.settings.muted_modes = muted ? MODES_ORDER.filter((m) => m === mode || rest.includes(m)) : rest;
+			mock.db.settings.updated_at = nowIso();
+			mock.db.settings.updated_by = by;
+			mock.db.heartbeat.modes[mode].muted = muted;
+			return {
+				message: muted ? `🔇 ${mode} di-mute: tidak ada sinyal baru di topic-nya. Bot tetap jalan dan mencatat.` : `🔔 ${mode} aktif lagi di Telegram.`,
+				mode,
+				muted
+			};
 		}
 		case 'cancel': {
 			const id = Number(args.signal_id);

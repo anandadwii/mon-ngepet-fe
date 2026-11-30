@@ -228,6 +228,8 @@ function makeSignal(rnd: () => number, g: Gen, configId: number): SignalDetail {
 		tp_hits: [],
 		shadow_reason: g.shadow ? SHADOW_REASONS[Math.floor(rnd() * SHADOW_REASONS.length)] : null,
 		notes: null,
+		bias: null,
+		review: null,
 		mfe_pips: null,
 		mae_pips: null,
 		rr_planned: v4 ? 4 : 2,
@@ -357,6 +359,23 @@ export function buildFixtures(seed = 42): MockDb {
 		return s;
 	});
 
+	// Bias and reviews are derived without rnd(), so the seeded fixtures above don't shift.
+	// Same hour → same bias in every mode, as the live analyzer would read it.
+	const b = (n: number): 'up' | 'dn' | null => (n % 5 === 0 ? null : n % 2 ? 'up' : 'dn');
+	for (const s of signals) {
+		if (s.source !== 'bot-v4') continue;
+		const h = Math.floor(Date.parse(s.created_at) / 3_600_000);
+		s.bias = { D1: b(Math.floor(h / 24) * 2 + 1), H4: b(Math.floor(h / 4)), H1: b(h), M30: b(h * 2 + 1) };
+		if (!s.shadow && s.status === 'closed' && s.id % 4 === 0)
+			s.review = {
+				verdict: s.id % 8 === 0 ? 'invalid' : 'valid',
+				note: s.id % 8 === 0 ? 'entry late, zone already mitigated' : null,
+				reviewed_by: 1002,
+				reviewer_name: 'Budi',
+				reviewed_at: s.closed_at ?? s.created_at
+			};
+	}
+
 	const live = (mode: Mode) =>
 		signals.filter(
 			(s) =>
@@ -389,14 +408,16 @@ export function buildFixtures(seed = 42): MockDb {
 		{ id: 6, at: '2026-11-25T04:10:00Z', telegram_id: 1001, display_name: 'Ana', action: 'export', target: null, payload: { source: 'bot-v4', mode: 'moderate' } }
 	];
 
+	// bias_at is stamped per /status response (see handlers), so it tracks the mock clock.
+	const BIAS = { D1: 'up', H4: 'up', H1: 'dn', M30: 'dn' } as const;
 	const heartbeat: HeartbeatPayload = {
 		feed: { active: 'primary', provider: 'biquote', switched_at: null },
 		paused: false,
 		forward_mode: 'moderate',
 		modes: {
-			safe: { config_id: 31, draining: [], live: live('safe'), paused: false },
-			moderate: { config_id: 32, draining: [], live: live('moderate'), paused: false },
-			aggressive: { config_id: 33, draining: [], live: live('aggressive'), paused: false }
+			safe: { config_id: 31, draining: [], live: live('safe'), paused: false, muted: false, bias: BIAS, bias_at: null },
+			moderate: { config_id: 32, draining: [], live: live('moderate'), paused: false, muted: false, bias: BIAS, bias_at: null },
+			aggressive: { config_id: 33, draining: [], live: live('aggressive'), paused: false, muted: false, bias: BIAS, bias_at: null }
 		},
 		last_error: null
 	};
@@ -407,7 +428,7 @@ export function buildFixtures(seed = 42): MockDb {
 		users,
 		audit,
 		commands,
-		settings: { paused: false, forward_mode: 'moderate', updated_at: '2026-11-20T03:00:52Z', updated_by: 'web:1002' },
+		settings: { paused: false, forward_mode: 'moderate', muted_modes: [], updated_at: '2026-11-20T03:00:52Z', updated_by: 'web:1002' },
 		heartbeat,
 		editable: {
 			'engines.fib.entryRatio': { kind: 'num', lo: 0.382, hi: 0.886 },

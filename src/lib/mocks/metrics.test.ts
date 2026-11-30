@@ -46,6 +46,8 @@ function row(p: Partial<SignalDetail>): SignalDetail {
 		setup: null,
 		tg_message_id: null,
 		poi_identity: null,
+		bias: null,
+		review: null,
 		...p
 	};
 }

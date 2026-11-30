@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { can, roleReason, type Action } from './can.ts';
 
-const ACTIONS: Action[] = ['pause', 'resume', 'cancel', 'propose', 'set_forward_mode', 'activate', 'reject', 'team', 'audit'];
-const OPERATOR: Action[] = ['pause', 'resume', 'cancel', 'propose'];
+const ACTIONS: Action[] = ['pause', 'resume', 'cancel', 'propose', 'review', 'set_forward_mode', 'set_muted', 'activate', 'reject', 'team', 'audit'];
+const OPERATOR: Action[] = ['pause', 'resume', 'cancel', 'propose', 'review'];
 
 describe('can (spec §6.4)', () => {
 	it.each(ACTIONS)('%s', (a) => {

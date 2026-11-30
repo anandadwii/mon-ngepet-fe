@@ -10,6 +10,7 @@ import type {
 	CommandRequest,
 	Config,
 	ErrorCode,
+	HeartbeatPayload,
 	Me,
 	Mode,
 	Role,
@@ -42,6 +43,7 @@ const CMD_ROLE: Record<Command['type'], Role> = {
 	cancel: 'operator',
 	propose: 'operator',
 	set_forward_mode: 'owner',
+	set_muted: 'owner',
 	activate: 'owner',
 	reject: 'owner'
 };
@@ -135,8 +137,17 @@ function listFilter(q: URLSearchParams, rows: SignalDetail[]): SignalDetail[] {
 	const status = q.get('status');
 	const outcome = q.get('outcome');
 	const direction = q.get('direction');
+	const review = q.get('review');
+	const d1 = q.get('d1_bias');
+	const align = (r: SignalDetail) => {
+		const b = r.bias?.D1;
+		if (!b) return null;
+		return (r.direction === 'long') === (b === 'up') ? 'with' : 'against';
+	};
 	return rows
 		.filter((r) => {
+			if (review === 'none' ? r.review != null : review && r.review?.verdict !== review) return false;
+			if (d1 && align(r) !== d1) return false;
 			if (status === 'open') {
 				if (r.status !== 'pending' && r.status !== 'triggered') return false;
 			} else if (status && r.status !== status) return false;
@@ -214,6 +225,9 @@ function badArgs(req: CommandRequest): string | null {
 			return Number.isInteger(a.signal_id) ? null : 'signal_id must be an integer';
 		case 'set_forward_mode':
 			return MODES.includes(a.mode as Mode) ? null : 'mode must be safe, moderate or aggressive';
+		case 'set_muted':
+			if (!MODES.includes(a.mode as Mode)) return 'mode must be safe, moderate or aggressive';
+			return typeof a.muted === 'boolean' ? null : 'muted must be true or false';
 		case 'propose':
 			if (!MODES.includes(a.mode as Mode)) return 'mode must be safe, moderate or aggressive';
 			if (typeof a.path !== 'string' || !a.path) return 'path is required';
@@ -351,7 +365,13 @@ export const handlers = [
 					started_at: mock.db.startedAt,
 					age_s: ageS,
 					stale: mock.stale,
-					payload: mock.db.heartbeat
+					// bias_at: the last tick that computed bias; the stale toggle also stops it
+					payload: {
+						...mock.db.heartbeat,
+						modes: Object.fromEntries(
+							MODES.map((m) => [m, { ...mock.db.heartbeat.modes[m], bias_at: new Date(Date.now() - (mock.stale ? 412 : 20) * 1000).toISOString() }])
+						) as HeartbeatPayload['modes']
+					}
 				},
 				settings: mock.db.settings
 			},
@@ -401,15 +421,42 @@ export const handlers = [
 		const s = mock.db.signals.find((x) => x.id === Number(params.id));
 		return s ? HttpResponse.json(s) : err(404, 'not_found', `signal ${params.id} not found`);
 	}),
+	http.put(`${B}/signals/:id/review`, async ({ request, params }) => {
+		const g = gate('operator');
+		if (g instanceof Response) return g;
+		const body = (await request.json()) as { verdict?: string; note?: string | null };
+		if (body.verdict !== 'valid' && body.verdict !== 'invalid')
+			return err(422, 'invalid_args', 'verdict must be valid or invalid');
+		if (body.note && body.note.length > 500) return err(422, 'invalid_args', 'note must be at most 500 characters');
+		const s = mock.db.signals.find((x) => x.id === Number(params.id) && x.source === 'bot-v4');
+		if (!s) return err(404, 'not_found', 'no such v4 signal');
+		s.review = {
+			verdict: body.verdict,
+			note: body.note || null,
+			reviewed_by: g.user.telegram_id,
+			reviewer_name: g.user.display_name,
+			reviewed_at: nowIso()
+		};
+		saveMock();
+		return HttpResponse.json(s.review);
+	}),
+	http.delete(`${B}/signals/:id/review`, ({ params }) => {
+		const g = gate('operator');
+		if (g instanceof Response) return g;
+		const s = mock.db.signals.find((x) => x.id === Number(params.id));
+		if (s) s.review = null;
+		saveMock();
+		return new HttpResponse(null, { status: 204 });
+	}),
 
 	// performance
 	http.get(`${B}/performance/summary`, ({ request }) => {
 		const g = gate('viewer');
 		if (g instanceof Response) return g;
 		const q = new URL(request.url).searchParams;
-		const s = parseScope(q, true);
+		const groupBy = (q.get('group_by') ?? 'day') as 'day' | 'week' | 'config' | 'mode';
+		const s = parseScope(q, groupBy !== 'mode');
 		if (s instanceof Response) return s;
-		const groupBy = (q.get('group_by') ?? 'day') as 'day' | 'week' | 'config';
 		const rows = scopeRows(s);
 		const groups = new Map<string, { start: string | null; config_id: number | null; rows: SignalDetail[] }>();
 		for (const r of rows) {
@@ -419,21 +466,27 @@ export const handlers = [
 					? { key: day, start: day, config_id: null }
 					: groupBy === 'week'
 						? { ...isoWeek(day), config_id: null }
-						: { key: String(r.config_id), start: null, config_id: r.config_id };
+						: groupBy === 'mode'
+							? { key: r.mode, start: null, config_id: null }
+							: { key: String(r.config_id), start: null, config_id: r.config_id };
 			if (!groups.has(k.key)) groups.set(k.key, { start: k.start, config_id: k.config_id, rows: [] });
 			groups.get(k.key)!.rows.push(r);
 		}
 		const out = [...groups.entries()]
 			.map(([key, v]) => ({ key, start: v.start, config_id: v.config_id, metrics: computeMetrics(v.rows, s.source, MIN_SAMPLE) }))
 			.sort((a, b) =>
-				groupBy === 'config' ? (b.config_id ?? 0) - (a.config_id ?? 0) : b.key.localeCompare(a.key)
+				groupBy === 'mode'
+					? MODES.indexOf(a.key as Mode) - MODES.indexOf(b.key as Mode)
+					: groupBy === 'config'
+						? (b.config_id ?? 0) - (a.config_id ?? 0)
+						: b.key.localeCompare(a.key)
 			);
 		return HttpResponse.json({
 			scope: scopeOut(s),
 			min_sample: MIN_SAMPLE,
 			group_by: groupBy,
 			rows: out,
-			totals: computeMetrics(rows, s.source, MIN_SAMPLE)
+			totals: groupBy === 'mode' && !s.mode ? null : computeMetrics(rows, s.source, MIN_SAMPLE)
 		});
 	}),
 	http.get(`${B}/performance/equity`, ({ request }) => {

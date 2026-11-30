@@ -9,8 +9,7 @@ import type {
 	Metrics,
 	Signal,
 	SignalDetail,
-	Source
-} from '#lib/api/types.ts';
+	Source, ReviewCounts } from '#lib/api/types.ts';
 import { wibDay } from '#lib/format.ts';
 
 const WIB_MS = 7 * 3600_000;
@@ -58,6 +57,18 @@ function outcomes(rows: Signal[], source: Source): Metrics['outcomes'] {
 	return o;
 }
 
+function reviewCounts(rows: Signal[]): ReviewCounts {
+	const won = (s: Signal) => s.status === 'closed' && (s.r_net ?? 0) > 0; // the `wins` rule
+	const by = (v: 'valid' | 'invalid') => rows.filter((s) => s.review?.verdict === v);
+	return {
+		reviewed: rows.filter((s) => s.review).length,
+		valid: by('valid').length,
+		invalid: by('invalid').length,
+		valid_won: by('valid').filter(won).length,
+		invalid_won: by('invalid').filter(won).length
+	};
+}
+
 export function computeMetrics(rows: Signal[], source: Source, minSample: number): Metrics {
 	const resolved = rows.filter(isResolved);
 	const closed = rows.filter((s) => s.status === 'closed') as (Signal & Partial<SignalDetail>)[];
@@ -81,7 +92,8 @@ export function computeMetrics(rows: Signal[], source: Source, minSample: number
 		avg_mfe_pips: avg(num(closed.map((s) => s.mfe_pips))),
 		avg_mae_pips: avg(num(closed.map((s) => s.mae_pips))),
 		low_sample: rows.length < minSample,
-		outcomes: outcomes(rows, source)
+		outcomes: outcomes(rows, source),
+		review: source === 'bot-v4' ? reviewCounts(rows) : null
 	};
 }
 

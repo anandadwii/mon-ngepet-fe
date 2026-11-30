@@ -124,6 +124,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/signals/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set the manual verdict on a v4 signal (issued or shadow)
+         * @description One verdict per signal; a second PUT replaces it. Every write is audited (`action=review`).
+         */
+        put: operations["putSignalReview"];
+        post?: never;
+        /** Clear the manual verdict (idempotent) */
+        delete: operations["deleteSignalReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/signals.csv": {
         parameters: {
             query?: never;
@@ -157,9 +180,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Daily / weekly / per-config summary for one source × mode
+         * Daily / weekly / per-config summary for one source × mode, or modes side by side
          * @description `group_by=day|week` rows are newest first; `group_by=config` rows are ordered by
          *     `config_id desc`. `totals` covers the whole scope (one source × one mode), never more.
+         *     `mode` is required (`missing_scope`) except with `group_by=mode`, the only grouping that may omit it: one row per mode (key = mode,
+         *     ordered safe, moderate, aggressive) and `totals` = null, since modes are never summed.
          */
         get: operations["getPerformanceSummary"];
         put?: never;
@@ -313,7 +338,7 @@ export interface paths {
          *     `expired`. Poll `GET /commands/{id}` (2 s) until `done | failed | expired`.
          *
          *     Minimum role per type: `pause`, `resume`, `cancel`, `propose` → operator;
-         *     `set_forward_mode`, `activate`, `reject` → owner.
+         *     `set_forward_mode`, `set_muted`, `activate`, `reject` → owner.
          *     Arg validation here is shape only (types, required fields). Domain validation
          *     (bounds, locked keys, signal liveness, config status) is done by the bot and arrives as
          *     `status=failed` with the bot's message.
@@ -573,10 +598,33 @@ export interface components {
             /** @description Live issued signals (active + draining units). */
             live: number;
             paused: boolean;
+            /** @description Mode is muted: no new signals in its Telegram topic. Engine and journal keep running. Absent from bots before 2026-11-30. */
+            muted?: boolean;
+            /** @description Bias from the last successful tick. Absent from bots before 2026-11-30; null before the first tick. */
+            bias?: components["schemas"]["Bias"] | null;
+            /**
+             * Format: date-time
+             * @description When `bias` was computed. The heartbeat is written even when ticks abort (feed down), so judge bias freshness by this, not by heartbeat age.
+             */
+            bias_at?: string | null;
+        };
+        /** @description Market structure bias per timeframe from the last BOS/CHoCH; null = no structure. */
+        Bias: {
+            /** @enum {string|null} */
+            D1: "up" | "dn" | null;
+            /** @enum {string|null} */
+            H4: "up" | "dn" | null;
+            /** @enum {string|null} */
+            H1: "up" | "dn" | null;
+            /** @enum {string|null} */
+            M30: "up" | "dn" | null;
         };
         BotSettings: {
             paused: boolean;
+            /** @description Deprecated since 2026-11-30: routes nothing (every mode has its own topic). Use muted_modes. */
             forward_mode: components["schemas"]["Mode"];
+            /** @description Modes whose new signals stay off Telegram. */
+            muted_modes: components["schemas"]["Mode"][];
             /** Format: date-time */
             updated_at: string;
             /** @description `telegram:<from.id>`, `web:<telegram_id>`, or `seed` */
@@ -626,6 +674,23 @@ export interface components {
             tp_hits: components["schemas"]["TpHit"][];
             shadow_reason: string | null;
             notes: string | null;
+            /** @description v4 only; bias at issue time. Null for v3 and for v4 rows before 2026-11-30. */
+            bias: components["schemas"]["Bias"] | null;
+            /** @description Manual verdict from the web; null when not reviewed. */
+            review: components["schemas"]["Review"] | null;
+        };
+        Review: {
+            /** @enum {string} */
+            verdict: "valid" | "invalid";
+            note: string | null;
+            /**
+             * Format: int64
+             * @description web.users.telegram_id
+             */
+            reviewed_by: number;
+            reviewer_name: string | null;
+            /** Format: date-time */
+            reviewed_at: string;
         };
         SignalDetail: components["schemas"]["Signal"] & {
             mfe_pips: number | null;
@@ -697,6 +762,8 @@ export interface components {
             avg_mae_pips: number | null;
             low_sample: boolean;
             outcomes: components["schemas"]["OutcomeCounts"];
+            /** @description v4 only (null for v3). Manual verdicts in this scope; `*_won` = reviewed and closed with r_net > 0 (the `wins` rule). */
+            review: components["schemas"]["ReviewCounts"] | null;
         };
         /**
          * @description Outcome and cancel-reason counts, matching `signal_stats_v3` / `signal_stats_v4`.
@@ -731,13 +798,21 @@ export interface components {
             config_id: number | null;
             metrics: components["schemas"]["Metrics"];
         };
+        ReviewCounts: {
+            reviewed: number;
+            valid: number;
+            invalid: number;
+            valid_won: number;
+            invalid_won: number;
+        };
         PerformanceSummary: {
             scope: components["schemas"]["Scope"];
             min_sample: number;
             /** @enum {string} */
-            group_by: "day" | "week" | "config";
+            group_by: "day" | "week" | "config" | "mode";
             rows: components["schemas"]["SummaryRow"][];
-            totals: components["schemas"]["Metrics"];
+            /** @description Null for `group_by=mode` without a mode. */
+            totals: components["schemas"]["Metrics"] | null;
         };
         EquityPoint: {
             /**
@@ -880,7 +955,7 @@ export interface components {
             locked: string[];
         };
         /** @enum {string} */
-        CommandType: "pause" | "resume" | "cancel" | "set_forward_mode" | "propose" | "activate" | "reject";
+        CommandType: "pause" | "resume" | "cancel" | "set_forward_mode" | "set_muted" | "propose" | "activate" | "reject";
         /** @enum {string} */
         CommandStatus: "queued" | "done" | "failed" | "expired";
         EmptyArgs: Record<string, never>;
@@ -890,6 +965,10 @@ export interface components {
         };
         ForwardModeArgs: {
             mode: components["schemas"]["Mode"];
+        };
+        MutedArgs: {
+            mode: components["schemas"]["Mode"];
+            muted: boolean;
         };
         ProposeArgs: {
             mode: components["schemas"]["Mode"];
@@ -902,7 +981,7 @@ export interface components {
         ConfigIdArgs: {
             config_id: number;
         };
-        CommandRequest: components["schemas"]["PauseRequest"] | components["schemas"]["ResumeRequest"] | components["schemas"]["CancelRequest"] | components["schemas"]["ForwardModeRequest"] | components["schemas"]["ProposeRequest"] | components["schemas"]["ActivateRequest"] | components["schemas"]["RejectRequest"];
+        CommandRequest: components["schemas"]["PauseRequest"] | components["schemas"]["ResumeRequest"] | components["schemas"]["CancelRequest"] | components["schemas"]["ForwardModeRequest"] | components["schemas"]["MutedRequest"] | components["schemas"]["ProposeRequest"] | components["schemas"]["ActivateRequest"] | components["schemas"]["RejectRequest"];
         PauseRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -935,6 +1014,14 @@ export interface components {
             type: "set_forward_mode";
             args: components["schemas"]["ForwardModeArgs"];
         };
+        MutedRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_muted";
+            args: components["schemas"]["MutedArgs"];
+        };
         ProposeRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -961,7 +1048,8 @@ export interface components {
         };
         /**
          * @description `message` is the bot's own text (Indonesian), shown verbatim. Type-specific extras:
-         *     - `set_forward_mode`: `forward_mode`
+         *     - `set_forward_mode`: `forward_mode` (deprecated: no effect)
+         *     - `set_muted`: `mode`, `muted`
          *     - `cancel`: `signal_id`, `action` (`cancelled` | `closed`), and when closed `exit_price`, `r_net`, `outcome`
          *     - `propose`: `config_id`, `parent_id`, `replaced_id` (nullable), `diff` (string[])
          *     - `activate`: `mode`, `config_id`, `old_id`, `diff` (string[])
@@ -1195,6 +1283,10 @@ export interface components {
         SignalStatusFilter: "open" | "pending" | "triggered" | "closed" | "cancelled";
         OutcomeFilter: components["schemas"]["Outcome"];
         DirectionFilter: components["schemas"]["Direction"];
+        /** @description v4 only (`v4_only` otherwise). `none` = not reviewed. */
+        ReviewFilter: "valid" | "invalid" | "none";
+        /** @description v4 only. `with` = long on D1 up or short on D1 down; `against` = the opposite. Rows without a D1 bias match neither. */
+        D1BiasFilter: "with" | "against";
         /** @description First WIB day, inclusive. */
         From: string;
         /** @description Last WIB day, inclusive. */
@@ -1347,7 +1439,15 @@ export interface operations {
                      *                 "config_id": 31,
                      *                 "draining": [],
                      *                 "live": 0,
-                     *                 "paused": false
+                     *                 "paused": false,
+                     *                 "muted": false,
+                     *                 "bias": {
+                     *                   "D1": "up",
+                     *                   "H4": "up",
+                     *                   "H1": "dn",
+                     *                   "M30": "dn"
+                     *                 },
+                     *                 "bias_at": "2026-11-27T07:15:00Z"
                      *               },
                      *               "moderate": {
                      *                 "config_id": 32,
@@ -1355,13 +1455,29 @@ export interface operations {
                      *                   28
                      *                 ],
                      *                 "live": 1,
-                     *                 "paused": false
+                     *                 "paused": false,
+                     *                 "muted": false,
+                     *                 "bias": {
+                     *                   "D1": "up",
+                     *                   "H4": "up",
+                     *                   "H1": "dn",
+                     *                   "M30": "dn"
+                     *                 },
+                     *                 "bias_at": "2026-11-27T07:15:00Z"
                      *               },
                      *               "aggressive": {
                      *                 "config_id": 33,
                      *                 "draining": [],
                      *                 "live": 2,
-                     *                 "paused": false
+                     *                 "paused": false,
+                     *                 "muted": true,
+                     *                 "bias": {
+                     *                   "D1": "up",
+                     *                   "H4": "up",
+                     *                   "H1": "dn",
+                     *                   "M30": "dn"
+                     *                 },
+                     *                 "bias_at": "2026-11-27T07:15:00Z"
                      *               }
                      *             },
                      *             "last_error": null
@@ -1370,6 +1486,9 @@ export interface operations {
                      *         "settings": {
                      *           "paused": false,
                      *           "forward_mode": "moderate",
+                     *           "muted_modes": [
+                     *             "aggressive"
+                     *           ],
                      *           "updated_at": "2026-11-25T03:00:00Z",
                      *           "updated_by": "web:123456789"
                      *         }
@@ -1404,6 +1523,10 @@ export interface operations {
                 status?: components["parameters"]["SignalStatusFilter"];
                 outcome?: components["parameters"]["OutcomeFilter"];
                 direction?: components["parameters"]["DirectionFilter"];
+                /** @description v4 only (`v4_only` otherwise). `none` = not reviewed. */
+                review?: components["parameters"]["ReviewFilter"];
+                /** @description v4 only. `with` = long on D1 up or short on D1 down; `against` = the opposite. Rows without a D1 bias match neither. */
+                d1_bias?: components["parameters"]["D1BiasFilter"];
                 /** @description First WIB day, inclusive. */
                 from?: components["parameters"]["From"];
                 /** @description Last WIB day, inclusive. */
@@ -1503,6 +1626,72 @@ export interface operations {
             };
         };
     };
+    putSignalReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    verdict: "valid" | "invalid";
+                    /** @description Empty string is stored as null. */
+                    note?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            /** @description `not_found`: no such id, or not a bot-v4 signal */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["InvalidArgs"];
+        };
+    };
+    deleteSignalReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared (or there was none) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     exportSignalsCsv: {
         parameters: {
             query: {
@@ -1518,6 +1707,10 @@ export interface operations {
                 status?: components["parameters"]["SignalStatusFilter"];
                 outcome?: components["parameters"]["OutcomeFilter"];
                 direction?: components["parameters"]["DirectionFilter"];
+                /** @description v4 only (`v4_only` otherwise). `none` = not reviewed. */
+                review?: components["parameters"]["ReviewFilter"];
+                /** @description v4 only. `with` = long on D1 up or short on D1 down; `against` = the opposite. Rows without a D1 bias match neither. */
+                d1_bias?: components["parameters"]["D1BiasFilter"];
                 /** @description First WIB day, inclusive. */
                 from?: components["parameters"]["From"];
                 /** @description Last WIB day, inclusive. */
@@ -1548,7 +1741,7 @@ export interface operations {
         parameters: {
             query: {
                 source: components["parameters"]["Source"];
-                mode: components["parameters"]["Mode"];
+                mode?: components["parameters"]["ModeOptional"];
                 /** @description `config_id` for bot-v3 rows, `config_v4_id` for bot-v4 rows (resolved by source). */
                 config_id?: components["parameters"]["ConfigId"];
                 /** @description v4 only. On bot-v3 → 400 `v4_only`. */
@@ -1559,7 +1752,7 @@ export interface operations {
                 from?: components["parameters"]["From"];
                 /** @description Last WIB day, inclusive. */
                 to?: components["parameters"]["To"];
-                group_by?: "day" | "week" | "config";
+                group_by?: "day" | "week" | "config" | "mode";
             };
             header?: never;
             path?: never;

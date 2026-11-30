@@ -20,7 +20,7 @@ const radios = (group: string) =>
 const metrics = (p: Partial<Metrics>): Metrics => ({
 	n: 0, filled: 0, open: 0, resolved: 0, closed: 0, wins: 0, losses: 0, flat: 0,
 	win_rate: null, total_r: 0, expectancy_r: null, total_r_v3rule: 0, pips: null,
-	avg_mfe_pips: null, avg_mae_pips: null, low_sample: true, outcomes: {}, ...p
+	avg_mfe_pips: null, avg_mae_pips: null, low_sample: true, outcomes: {}, review: null, ...p
 });
 
 function summary(rows: PerformanceSummary['rows'], totals: Metrics): PerformanceSummary {

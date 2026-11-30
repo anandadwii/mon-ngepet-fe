@@ -79,7 +79,7 @@
 					{@render cells(r.metrics)}
 				</tr>
 			{/each}
-			{#if totals}
+			{#if totals && s.totals}
 				<tr class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-base p-4 shadow-inset-deep md:table-row md:rounded-none md:p-0 md:shadow-none">
 					<th scope="row" class="col-span-2 pb-1 text-left font-bold md:table-cell md:px-3 md:py-3 md:pl-0"
 						>Totals · {scope.mode}</th
@@ -93,7 +93,7 @@
 
 {#if error}
 	<p role="alert" class="text-fault-ink">{error}</p>
-{:else if data && data.totals.n === 0}
+{:else if data && (data.totals?.n ?? 0) === 0}
 	<p class="text-ink-muted">No signals in this scope yet</p>
 {:else if data}
 	<div class="flex flex-col gap-6">
