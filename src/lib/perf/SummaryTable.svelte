@@ -110,6 +110,15 @@
 			<p class="text-sm text-ink-muted">Muted rows have n under {data.min_sample}. Days and weeks in WIB.</p>
 		</div>
 		{@render table('Summary', data, groupBy === 'day' ? 'Day' : 'Week', (k) => k, true, 'summary-row')}
+		{#if data.totals?.review}
+			{@const r = data.totals.review}
+			{@const won = (w: number, of: number) => (of ? `${w}/${of} won (${Math.round((w / of) * 100)}%)` : 'none yet')}
+			<dl class="flex flex-wrap gap-x-8 gap-y-2 text-sm" data-testid="review-counts">
+				<div><dt class="inline text-ink-muted">Reviewed </dt><dd class="inline font-medium">{r.reviewed}</dd></div>
+				<div><dt class="inline text-ink-muted">Valid </dt><dd class="inline font-medium">{r.valid} · {won(r.valid_won, r.valid)}</dd></div>
+				<div><dt class="inline text-ink-muted">Invalid </dt><dd class="inline font-medium">{r.invalid} · {won(r.invalid_won, r.invalid)}</dd></div>
+			</dl>
+		{/if}
 		{#if byConfig && byConfig.rows.length}
 			<h3 class="mt-6 text-lg">By config</h3>
 			{@render table('By config', byConfig, 'Config', (k) => `#${k}`, false, 'config-row')}

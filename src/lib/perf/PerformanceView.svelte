@@ -9,10 +9,11 @@
 	import EquityChart from './EquityChart.svelte';
 	import CalendarGrid from './CalendarGrid.svelte';
 	import Heatmap from './Heatmap.svelte';
+	import ModeComparison from './ModeComparison.svelte';
 
 	let { url, onquery }: { url: URL; onquery: (q: Record<string, string>) => void } = $props();
 
-	const TABS = ['summary', 'equity', 'breakdown', 'calendar'] as const;
+	const TABS = ['summary', 'modes', 'equity', 'breakdown', 'calendar'] as const;
 	type Tab = (typeof TABS)[number];
 	const scope = $derived(scopeFromUrl(url));
 	const tab = $derived<Tab>(TABS.find((t) => t === url.searchParams.get('tab')) ?? 'summary');
@@ -28,6 +29,7 @@
 			value={tab}
 			options={[
 				{ value: 'summary', label: 'Summary' },
+				{ value: 'modes', label: 'Modes' },
 				{ value: 'equity', label: 'Equity' },
 				{ value: 'breakdown', label: 'Breakdown' },
 				{ value: 'calendar', label: 'Calendar' }
@@ -46,6 +48,8 @@
 	<Card>
 		{#if tab === 'summary'}
 			<SummaryTable {scope} />
+		{:else if tab === 'modes'}
+			<ModeComparison {scope} />
 		{:else if tab === 'equity'}
 			<EquityChart {scope} />
 		{:else if tab === 'breakdown'}

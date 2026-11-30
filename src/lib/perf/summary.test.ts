@@ -79,4 +79,26 @@ describe('performance summary', () => {
 		view('?source=bot-v4&mode=moderate&shadow=true');
 		expect(await screen.findByText('Showing shadow rows only — never summed with issued rows.')).toBeTruthy();
 	});
+
+	it('v4 summary shows review counts; v3 does not', async () => {
+		const { unmount } = view('?source=bot-v4&mode=moderate');
+		expect(await screen.findByTestId('review-counts')).toBeTruthy();
+		unmount();
+		view('?source=bot-v3&mode=moderate');
+		await screen.findAllByTestId(/^summary-row-/);
+		expect(screen.queryByTestId('review-counts')).toBeNull();
+	});
+
+	it('Modes tab compares the three modes side by side', async () => {
+		view('?source=bot-v4&mode=moderate&tab=modes');
+		const t = await screen.findByTestId('mode-compare');
+		const heads = [...t.querySelectorAll('thead th')].map((x) => x.textContent?.trim());
+		expect(heads).toEqual(['', 'safe', 'moderate', 'aggressive']);
+		expect(within(t).getByText('Valid → won')).toBeTruthy();
+	});
+
+	it('Modes tab on bot-v3 says v4 only', async () => {
+		view('?source=bot-v3&mode=moderate&tab=modes');
+		expect(await screen.findByText('Mode comparison is v4 only')).toBeTruthy();
+	});
 });
