@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Signal, Status } from '#lib/api/types.ts';
 import { buildFixtures } from '#lib/mocks/fixtures.ts';
-import { botDown, rowAction, settingsMismatch } from './status.ts';
+import { botDown, isMuted, rowAction, settingsMismatch } from './status.ts';
 
 const db = buildFixtures(42);
 const T = '2026-11-27T07:15:00Z';
@@ -48,4 +48,24 @@ describe('rowAction', () => {
 	it('shadow → null', () => expect(rowAction(s({ status: 'pending', shadow: true }))).toBeNull());
 	it('bot-v3 → null', () => expect(rowAction(s({ status: 'pending', source: 'bot-v3' }))).toBeNull());
 	it('closed → null', () => expect(rowAction(s({ status: 'closed' }))).toBeNull());
+});
+
+describe('mute', () => {
+	const withMutes = (settings: string[] | null, hb: string[], agoS = 3600): Status => {
+		const s = status({ settingsAgoS: agoS });
+		const modes = { ...s.v4.heartbeat!.payload.modes };
+		for (const m of ['safe', 'moderate', 'aggressive'] as const) modes[m] = { ...modes[m], muted: hb.includes(m) };
+		s.v4.heartbeat!.payload = { ...s.v4.heartbeat!.payload, modes };
+		s.v4.settings = settings == null ? null : { ...s.v4.settings!, muted_modes: settings as never };
+		return s;
+	};
+	it('no mismatch when muted sets match in any order', () =>
+		expect(settingsMismatch(withMutes(['aggressive', 'safe'], ['safe', 'aggressive']))).toBe(false));
+	it('mismatch after a tick when they differ', () =>
+		expect(settingsMismatch(withMutes(['safe'], [], 70))).toBe(true));
+	it('isMuted: settings win', () => expect(isMuted(withMutes(['safe'], []), 'safe')).toBe(true));
+	it('isMuted: heartbeat when settings are null', () => {
+		expect(isMuted(withMutes(null, ['moderate']), 'moderate')).toBe(true);
+		expect(isMuted(withMutes(null, ['moderate']), 'safe')).toBe(false);
+	});
 });

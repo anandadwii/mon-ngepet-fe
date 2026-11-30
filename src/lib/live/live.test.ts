@@ -78,6 +78,29 @@ describe('live board', () => {
 			if (row.dataset.source === 'bot-v3') expect(within(row).queryByRole('button')).toBeNull();
 	});
 
+	it('owner gets a per-mode mute button; operator sees it disabled; no forward control', async () => {
+		signIn('owner');
+		const { unmount } = render(Page);
+		const owner = (await screen.findAllByRole('button', { name: 'Mute in Telegram' })) as HTMLButtonElement[];
+		expect(owner).toHaveLength(3);
+		expect(owner[0].disabled).toBe(false);
+		expect(screen.queryByText(/Forward to Telegram/)).toBeNull();
+		unmount();
+		signIn('operator');
+		render(Page);
+		const op = (await screen.findAllByRole('button', { name: 'Mute in Telegram' })) as HTMLButtonElement[];
+		expect(op[0].disabled).toBe(true);
+	});
+
+	it('a muted mode shows Muted and an Unmute button', async () => {
+		signIn('owner');
+		mock.db.settings.muted_modes = ['safe'];
+		mock.db.heartbeat.modes.safe.muted = true;
+		render(Page);
+		expect(await screen.findByRole('button', { name: 'Unmute' })).toBeTruthy();
+		expect(screen.getByText('Muted')).toBeTruthy();
+	});
+
 	it('v3 card is frozen', async () => {
 		signIn('viewer');
 		render(Page);
