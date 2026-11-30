@@ -34,4 +34,13 @@ describe('signals list', () => {
 		expect(engine.disabled).toBe(true);
 		expect(screen.getAllByText('v4 only').length).toBeGreaterThan(0);
 	});
+
+	it('review column marks reviewed rows', async () => {
+		const valid = mock.db.signals.filter((x) => x.source === 'bot-v4' && !x.shadow && x.review?.verdict === 'valid');
+		view('?source=bot-v4&review=valid');
+		await screen.findAllByTestId(/^signal-row-/);
+		expect(rowIds().length).toBe(Math.min(valid.length, 50));
+		const row = screen.getByTestId(`signal-row-${valid[0].id}`);
+		expect(row.querySelector('[data-review="valid"]')).toBeTruthy();
+	});
 });

@@ -10,6 +10,9 @@
 	import Card from '#lib/ui/Card.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import BiasCells from '#lib/live/BiasCells.svelte';
+	import ReviewControl from './ReviewControl.svelte';
+	import { d1Alignment } from './review.ts';
 	import { timeline } from './timeline.ts';
 
 	let { id, role }: { id: number; role: Role | undefined } = $props();
@@ -94,6 +97,26 @@
 		<Card class="!p-3 md:!p-4">
 			<PriceChart tf="M5" source={s.source} mode={s.mode} shadow={s.shadow} focusSignalId={s.id} height={380} />
 		</Card>
+
+		{#if s.source === 'bot-v4'}
+			{@const align = d1Alignment(s)}
+			<div class="grid gap-6 md:grid-cols-2 md:gap-8">
+				<Card title="Review">
+					{#snippet meta()}<span class="text-sm text-ink-muted">your read of the chart</span>{/snippet}
+					<ReviewControl signal={s} {role} />
+				</Card>
+				<Card title="Bias at issue">
+					{#snippet meta()}
+						{#if align}<Badge tone={align === 'with' ? 'neutral' : 'accent'}>{align} D1</Badge>{/if}
+					{/snippet}
+					{#if s.bias}
+						<BiasCells bias={s.bias} />
+					{:else}
+						<p class="text-sm text-ink-muted">Not recorded (signals before 30 Nov 2026).</p>
+					{/if}
+				</Card>
+			</div>
+		{/if}
 
 		<div class="grid gap-6 md:grid-cols-2 md:gap-8">
 			<Card title="Levels">

@@ -1,4 +1,6 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { http, HttpResponse } from 'msw';
+import { server } from '#lib/mocks/server.ts';
 import { describe, expect, it, vi } from 'vitest';
 
 // Vela needs a real canvas; the chart has its own provider/overlay tests.
@@ -6,10 +8,11 @@ vi.mock('#lib/chart/PriceChart.svelte', async () => ({ default: (await import('.
 import { mock } from '#lib/mocks/state.ts';
 import SignalDetailView from './SignalDetailView.svelte';
 
-function view(id: number) {
-	mock.role = 'operator';
-	mock.userId = 1002;
-	return render(SignalDetailView, { id, role: 'operator' });
+const IDS = { owner: 1001, operator: 1002, viewer: 1003 } as const;
+function view(id: number, role: keyof typeof IDS = 'operator') {
+	mock.role = role;
+	mock.userId = IDS[role];
+	return render(SignalDetailView, { id, role });
 }
 const find = (p: (s: (typeof mock.db.signals)[number]) => boolean) => mock.db.signals.find(p)!;
 
@@ -34,5 +37,50 @@ describe('signal detail', () => {
 		view(s.id);
 		expect(await screen.findByText(s.shadow_reason!)).toBeTruthy();
 		expect(screen.queryByRole('button', { name: /Cancel|Close at market/ })).toBeNull();
+	});
+
+	it('operator marks a signal valid, then clears it', async () => {
+		const s = find((x) => x.source === 'bot-v4' && !x.review);
+		view(s.id);
+		const valid = await screen.findByRole('button', { name: 'Valid' });
+		await fireEvent.click(valid);
+		expect(await screen.findByText(/Valid · operator|Valid · Budi/)).toBeTruthy();
+		expect(valid.getAttribute('aria-pressed')).toBe('true');
+		expect(mock.db.signals.find((x) => x.id === s.id)!.review?.verdict).toBe('valid');
+		await fireEvent.click(valid);
+		await vi.waitFor(() => expect(mock.db.signals.find((x) => x.id === s.id)!.review).toBeNull());
+		expect(valid.getAttribute('aria-pressed')).toBe('false');
+	});
+
+	it('viewer sees the verdict but cannot change it', async () => {
+		const s = find((x) => x.source === 'bot-v4' && x.review?.verdict === 'invalid');
+		view(s.id, 'viewer');
+		const invalid = (await screen.findByRole('button', { name: 'Invalid' })) as HTMLButtonElement;
+		expect(invalid.getAttribute('aria-pressed')).toBe('true');
+		expect(invalid.disabled).toBe(true);
+		expect(screen.getAllByText('Requires operator').length).toBeGreaterThan(0);
+	});
+
+	it('a failed save keeps the old verdict and shows the error', async () => {
+		const s = find((x) => x.source === 'bot-v4' && x.review?.verdict === 'valid');
+		server.use(http.put('*/api/v1/signals/:id/review', () => HttpResponse.json({ error: { code: 'invalid_args', message: 'note must be at most 500 characters' } }, { status: 422 })));
+		view(s.id);
+		await fireEvent.click(await screen.findByRole('button', { name: 'Invalid' }));
+		expect(await screen.findByText('note must be at most 500 characters')).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Valid' }).getAttribute('aria-pressed')).toBe('true');
+	});
+
+	it('shows the bias at issue and the D1 alignment', async () => {
+		const s = find((x) => x.source === 'bot-v4' && x.direction === 'short' && x.bias?.D1 === 'up');
+		view(s.id);
+		expect(await screen.findByText('D1 up')).toBeTruthy();
+		expect(screen.getByText('against D1')).toBeTruthy();
+	});
+
+	it('v3 signal has no review control', async () => {
+		const s = find((x) => x.source === 'bot-v3');
+		view(s.id);
+		await screen.findByText(`#${s.id}`, { exact: false });
+		expect(screen.queryByRole('button', { name: 'Valid' })).toBeNull();
 	});
 });

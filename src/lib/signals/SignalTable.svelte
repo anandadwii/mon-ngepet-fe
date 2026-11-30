@@ -2,6 +2,7 @@
 	import type { Signal } from '#lib/api/types.ts';
 	import { fmtWib, price, signedR, tone } from '#lib/format.ts';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { d1Alignment } from './review.ts';
 
 	let { rows }: { rows: Signal[] } = $props();
 	const ink = { pos: 'text-teal-ink', neg: 'text-loss-ink', neutral: 'text-ink', muted: 'text-ink-muted' };
@@ -22,6 +23,7 @@
 			<th class="{th} text-right">Entry</th>
 			<th class="{th} text-right">SL</th>
 			<th class="{th} text-right">R</th>
+			<th class={th}>Review</th>
 			<th class="{th} pr-0 text-right">Cfg</th>
 		</tr>
 	</thead>
@@ -60,6 +62,19 @@
 				<td class="absolute top-4 right-4 font-medium md:static md:font-normal {cell} md:text-right {ink[tone(s.r_net)]}"
 					>{signedR(s.r_net)}</td
 				>
+				<td class={cell}>
+					{#if s.source === 'bot-v4'}
+						{@const v = s.review?.verdict ?? 'none'}
+						{@const al = d1Alignment(s)}
+						<span class={lbl}>Review</span><span
+							data-review={v}
+							class="font-medium {v === 'valid' ? 'text-teal-ink' : v === 'invalid' ? 'text-loss-ink' : 'text-ink-muted'}"
+							title={v === 'none' ? 'not reviewed' : v}>{v === 'valid' ? '✓' : v === 'invalid' ? '✗' : '–'}<span class="sr-only"
+								>{v === 'none' ? ' not reviewed' : ` ${v}`}</span
+							></span
+						>{#if al}<span class="ml-2 text-xs text-ink-muted">{al} D1</span>{/if}
+					{/if}
+				</td>
 				<td class="{deskOnly} md:pr-0 md:text-right">{s.config_id != null ? `#${s.config_id}` : '—'}</td>
 			</tr>
 		{/each}

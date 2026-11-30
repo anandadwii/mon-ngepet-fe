@@ -26,6 +26,8 @@
 		const next = { ...value, [k]: v === '' ? undefined : v };
 		if (k === 'source' && v === 'bot-v3') {
 			delete next.engine;
+			delete next.review;
+			delete next.d1_bias;
 			next.shadow = false;
 			delete next.config_id;
 		}
@@ -97,6 +99,33 @@
 				<option value="fib">fib</option>
 			</select>
 			{#if v3}<span id="{id}-engine-r" class="text-xs font-normal text-ink-muted">v4 only</span>{/if}
+		</div>
+		<div class={field}>
+			<label for="{id}-review">Review</label>
+			<select
+				id="{id}-review"
+				disabled={v3}
+				value={value.review ?? ''}
+				onchange={(e) => set('review', e.currentTarget.value as SignalFilters['review'])}
+			>
+				<option value="">Any review</option>
+				<option value="valid">valid</option>
+				<option value="invalid">invalid</option>
+				<option value="none">not reviewed</option>
+			</select>
+		</div>
+		<div class={field}>
+			<label for="{id}-d1">D1 bias</label>
+			<select
+				id="{id}-d1"
+				disabled={v3}
+				value={value.d1_bias ?? ''}
+				onchange={(e) => set('d1_bias', e.currentTarget.value as SignalFilters['d1_bias'])}
+			>
+				<option value="">Any D1 bias</option>
+				<option value="with">with D1</option>
+				<option value="against">against D1</option>
+			</select>
 		</div>
 		<label class={field}
 			>Status

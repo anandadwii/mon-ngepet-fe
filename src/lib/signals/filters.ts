@@ -11,6 +11,8 @@ export type SignalFilters = {
 	direction?: Direction;
 	from?: string;
 	to?: string;
+	review?: 'valid' | 'invalid' | 'none';
+	d1_bias?: 'with' | 'against';
 };
 
 const ONE_OF = {
@@ -18,7 +20,9 @@ const ONE_OF = {
 	engine: ['smc', 'structure', 'fib'],
 	status: ['open', 'pending', 'triggered', 'closed', 'cancelled'],
 	outcome: ['win', 'loss', 'breakeven', 'partial', 'tp1', 'tp2', 'tp3', 'tp4'],
-	direction: ['long', 'short']
+	direction: ['long', 'short'],
+	review: ['valid', 'invalid', 'none'],
+	d1_bias: ['with', 'against']
 } as const;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -31,7 +35,11 @@ export function filtersFromUrl(u: URL): SignalFilters {
 		const v = q.get(k);
 		if (v && opts.includes(v)) (f as Record<string, unknown>)[k] = v;
 	}
-	if (source === 'bot-v3') delete f.engine;
+	if (source === 'bot-v3') {
+		delete f.engine;
+		delete f.review;
+		delete f.d1_bias;
+	}
 	const cid = Number(q.get('config_id'));
 	if (Number.isInteger(cid) && cid > 0) f.config_id = cid;
 	for (const k of ['from', 'to'] as const) {
