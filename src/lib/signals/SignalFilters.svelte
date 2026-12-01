@@ -64,7 +64,7 @@
 			{#if v3}<span class="text-xs text-ink-muted">v4 only</span>{/if}
 		</div>
 	</div>
-	<div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-8">
+	<div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
 		<label class={field}
 			>Mode
 			<select value={value.mode ?? ''} onchange={(e) => set('mode', e.currentTarget.value as SignalFilters['mode'])}>

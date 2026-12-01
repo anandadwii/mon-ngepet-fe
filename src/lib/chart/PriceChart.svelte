@@ -41,7 +41,7 @@
 		const v = (n: string) => css.getPropertyValue(n).trim();
 		return createTheme({
 			base: isDark() ? 'dark' : 'light',
-			colors: { background: v('--clay'), accent: v('--violet') },
+			colors: { background: v('--clay'), accent: v('--violet'), up: v('--teal'), down: v('--loss-ink') },
 			font: 'DM Sans, system-ui, sans-serif',
 			radius: 'md'
 		});

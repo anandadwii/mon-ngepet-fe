@@ -161,7 +161,7 @@
 					</select>
 				</label>
 				<!-- top-aligned so the hint under the button doesn't lift it off the inputs' line -->
-				<div class="md:mt-[22px]">
+				<div class="md:mt-6">
 					<Button type="submit" variant="primary" disabledReason={canAdd ? null : 'Enter an id and a name'}>Add</Button>
 				</div>
 			</form>

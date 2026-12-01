@@ -98,12 +98,12 @@
 						</span>
 						<!-- phone: count sits on the name row so three modes fit one glance -->
 						<span class="flex items-baseline gap-1.5 sm:hidden">
-							<span class="font-display text-2xl leading-none font-extrabold">{rt.live}</span>
+							<span class="font-display text-2xl leading-none font-bold">{rt.live}</span>
 							<span class="text-sm text-ink-muted">live</span>
 						</span>
 					</div>
 					<p class="mt-4 hidden items-baseline gap-2 sm:flex">
-						<span class="font-display text-3xl leading-none font-extrabold">{rt.live}</span>
+						<span class="font-display text-3xl leading-none font-bold">{rt.live}</span>
 						<span class="text-sm text-ink-muted">live</span>
 					</p>
 					<p class="mt-1.5 text-sm text-ink-muted sm:mt-3">

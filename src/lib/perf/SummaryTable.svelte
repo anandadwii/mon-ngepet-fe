@@ -114,9 +114,9 @@
 			{@const r = data.totals.review}
 			{@const won = (w: number, of: number) => (of ? `${w}/${of} won (${Math.round((w / of) * 100)}%)` : 'none yet')}
 			<dl class="flex flex-wrap gap-x-8 gap-y-2 text-sm" data-testid="review-counts">
-				<div><dt class="inline text-ink-muted">Reviewed </dt><dd class="inline font-medium">{r.reviewed}</dd></div>
-				<div><dt class="inline text-ink-muted">Valid </dt><dd class="inline font-medium">{r.valid} · {won(r.valid_won, r.valid)}</dd></div>
-				<div><dt class="inline text-ink-muted">Invalid </dt><dd class="inline font-medium">{r.invalid} · {won(r.invalid_won, r.invalid)}</dd></div>
+				<div><dt class="mr-1.5 inline text-ink-muted">Reviewed</dt><dd class="inline font-medium">{r.reviewed}</dd></div>
+				<div><dt class="mr-1.5 inline text-ink-muted">Valid</dt><dd class="inline font-medium">{r.valid} · {won(r.valid_won, r.valid)}</dd></div>
+				<div><dt class="mr-1.5 inline text-ink-muted">Invalid</dt><dd class="inline font-medium">{r.invalid} · {won(r.invalid_won, r.invalid)}</dd></div>
 			</dl>
 		{/if}
 		{#if byConfig && byConfig.rows.length}

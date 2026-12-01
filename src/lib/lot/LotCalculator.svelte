@@ -60,11 +60,15 @@
 
 	<div class="flex flex-col gap-4" aria-live="polite">
 		{#if 'error' in result}
-			<p class="rounded-base p-5 text-ink-muted shadow-inset-sm">{result.error}</p>
+			<div class="rounded-base p-5 shadow-inset-deep">
+				<div class="text-sm font-medium text-ink-muted">Lot size</div>
+				<div class="font-display text-3xl font-bold text-ink-muted">–</div>
+				<p class="text-sm text-ink-muted">{result.error}</p>
+			</div>
 		{:else}
 			<div class="rounded-base p-5 shadow-inset-deep">
 				<div class="text-sm font-medium text-ink-muted">Lot size</div>
-				<div class="font-display text-3xl font-extrabold">{result.lot.toFixed(2)}</div>
+				<div class="font-display text-3xl font-bold">{result.lot.toFixed(2)}</div>
 				{#if result.lot === 0}
 					<p class="text-sm text-ink-muted">Below the 0.01 minimum lot at this risk.</p>
 				{/if}

@@ -14,41 +14,57 @@
 	--on-accent: #ffffff;
 	--sh-dark: rgba(163, 177, 198, 0.6);
 	--sh-light: rgba(255, 255, 255, 0.5);
+	--sx-extruded: 9px 9px 16px var(--sh-dark), -9px -9px 16px var(--sh-light);
+	--sx-extruded-hover: 12px 12px 20px var(--sh-dark), -12px -12px 20px var(--sh-light);
+	--sx-extruded-sm: 5px 5px 10px var(--sh-dark), -5px -5px 10px var(--sh-light);
+	--sx-inset: inset 6px 6px 10px var(--sh-dark), inset -6px -6px 10px var(--sh-light);
+	--sx-inset-deep: inset 10px 10px 20px var(--sh-dark), inset -10px -10px 20px var(--sh-light);
+	--sx-inset-sm: inset 3px 3px 6px var(--sh-dark), inset -3px -3px 6px var(--sh-light);
 	color-scheme: light;
 }
 
+/* Dark: neutral graphite. A white top-left glow is invisible on dark clay, so raised surfaces
+   get a lit top edge and a faintly lighter face, and wells a darker floor. */
 :root[data-theme="dark"] {
-	--clay: #2a2e37;
-	--ink: #e4e8ef;
-	--ink-muted: #a7afbc;
+	--clay: #232529;
+	--ink: #e6e7ea;
+	--ink-muted: #a2a6ae;
 	--violet: #8b84ff;
 	--violet-light: #a9a3ff;
-	--violet-ink: #aba6ff;
-	--teal: #3fbfb8;
-	--teal-ink: #6fd6ce;
-	--loss-ink: #ee9a90;
-	--fault-ink: #e7b467;
+	--violet-ink: #a8a3ff;
+	--teal: #4fb3a9;
+	--teal-ink: #72c7bd;
+	--loss-ink: #e0877c;
+	--fault-ink: #e0ad62;
 	--on-accent: #ffffff;
-	--sh-dark: rgba(0, 0, 0, 0.45);
-	--sh-light: rgba(255, 255, 255, 0.05);
+	--sx-extruded: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 100vmax rgb(255 255 255 / 0.025), 8px 8px 18px rgb(0 0 0 / 0.45), -6px -6px 14px rgb(255 255 255 / 0.03);
+	--sx-extruded-hover: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 100vmax rgb(255 255 255 / 0.04), 10px 10px 22px rgb(0 0 0 / 0.5), -6px -6px 16px rgb(255 255 255 / 0.04);
+	--sx-extruded-sm: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 100vmax rgb(255 255 255 / 0.035), 4px 4px 10px rgb(0 0 0 / 0.45), -3px -3px 8px rgb(255 255 255 / 0.03);
+	--sx-inset: inset 4px 4px 9px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
+	--sx-inset-deep: inset 7px 7px 16px rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.14);
+	--sx-inset-sm: inset 2px 2px 5px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.1);
 	color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme="light"]) {
-		--clay: #2a2e37;
-		--ink: #e4e8ef;
-		--ink-muted: #a7afbc;
+		--clay: #232529;
+		--ink: #e6e7ea;
+		--ink-muted: #a2a6ae;
 		--violet: #8b84ff;
 		--violet-light: #a9a3ff;
-		--violet-ink: #aba6ff;
-		--teal: #3fbfb8;
-		--teal-ink: #6fd6ce;
-		--loss-ink: #ee9a90;
-		--fault-ink: #e7b467;
+		--violet-ink: #a8a3ff;
+		--teal: #4fb3a9;
+		--teal-ink: #72c7bd;
+		--loss-ink: #e0877c;
+		--fault-ink: #e0ad62;
 		--on-accent: #ffffff;
-		--sh-dark: rgba(0, 0, 0, 0.45);
-		--sh-light: rgba(255, 255, 255, 0.05);
+		--sx-extruded: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 100vmax rgb(255 255 255 / 0.025), 8px 8px 18px rgb(0 0 0 / 0.45), -6px -6px 14px rgb(255 255 255 / 0.03);
+		--sx-extruded-hover: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 100vmax rgb(255 255 255 / 0.04), 10px 10px 22px rgb(0 0 0 / 0.5), -6px -6px 16px rgb(255 255 255 / 0.04);
+		--sx-extruded-sm: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 100vmax rgb(255 255 255 / 0.035), 4px 4px 10px rgb(0 0 0 / 0.45), -3px -3px 8px rgb(255 255 255 / 0.03);
+		--sx-inset: inset 4px 4px 9px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
+		--sx-inset-deep: inset 7px 7px 16px rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.14);
+		--sx-inset-sm: inset 2px 2px 5px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.1);
 		color-scheme: dark;
 	}
 }
@@ -72,12 +88,12 @@
 	--radius-base: 16px;
 	--radius-container: 32px;
 
-	--shadow-extruded: 9px 9px 16px var(--sh-dark), -9px -9px 16px var(--sh-light);
-	--shadow-extruded-hover: 12px 12px 20px var(--sh-dark), -12px -12px 20px var(--sh-light);
-	--shadow-extruded-sm: 5px 5px 10px var(--sh-dark), -5px -5px 10px var(--sh-light);
-	--shadow-inset: inset 6px 6px 10px var(--sh-dark), inset -6px -6px 10px var(--sh-light);
-	--shadow-inset-deep: inset 10px 10px 20px var(--sh-dark), inset -10px -10px 20px var(--sh-light);
-	--shadow-inset-sm: inset 3px 3px 6px var(--sh-dark), inset -3px -3px 6px var(--sh-light);
+	--shadow-extruded: var(--sx-extruded);
+	--shadow-extruded-hover: var(--sx-extruded-hover);
+	--shadow-extruded-sm: var(--sx-extruded-sm);
+	--shadow-inset: var(--sx-inset);
+	--shadow-inset-deep: var(--sx-inset-deep);
+	--shadow-inset-sm: var(--sx-inset-sm);
 
 	--font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
 	--font-sans: 'DM Sans', system-ui, sans-serif;
@@ -120,7 +136,46 @@
 		caret-color: var(--violet);
 	}
 	input[type='checkbox'] {
-		accent-color: var(--violet);
+		appearance: none;
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+		min-height: 0;
+		padding: 0;
+		border-radius: 6px;
+		cursor: pointer;
+		transition: background-color 200ms ease-out;
+		@apply shadow-inset-sm;
+	}
+	input[type='checkbox']:checked {
+		background: var(--color-primary)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+			center / 0.875rem no-repeat;
+		box-shadow: none;
+	}
+	input[type='checkbox']:disabled {
+		cursor: not-allowed;
+	}
+	summary {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		list-style: none;
+	}
+	summary::-webkit-details-marker {
+		display: none;
+	}
+	summary::before {
+		content: '';
+		width: 0.4375rem;
+		height: 0.4375rem;
+		border-right: 2px solid var(--ink-muted);
+		border-bottom: 2px solid var(--ink-muted);
+		transform: rotate(-45deg);
+		transition: transform 200ms ease-out;
+	}
+	details[open] > summary::before {
+		transform: rotate(45deg);
 	}
 }
 

@@ -39,7 +39,7 @@
 
 <header class="sticky top-0 z-40 hidden bg-clay/95 px-6 py-3 backdrop-blur md:block">
 	<nav aria-label="Main" class="mx-auto flex max-w-7xl items-center gap-1 text-sm xl:gap-2 xl:text-base">
-		<a href="/" class="mr-2 font-display text-lg font-extrabold whitespace-nowrap xl:mr-4">mon-ngepet</a>
+		<a href="/" class="mr-2 font-display text-lg font-bold whitespace-nowrap xl:mr-4">mon-ngepet</a>
 		{#each desk as l (l.href)}
 			<a href={l.href} class={item(active(l.href))} aria-current={active(l.href) ? 'page' : undefined}
 				>{l.label}</a
