@@ -3,8 +3,11 @@
 	import { untrack } from 'svelte';
 	import { api, unwrap } from '#lib/api/client.ts';
 	import type { Bars, Mode, Signal, Source, Timeframe } from '#lib/api/types.ts';
+	import { can } from '#lib/auth/can.ts';
+	import { session } from '#lib/auth/session.svelte.ts';
 	import { wibDay } from '#lib/format.ts';
 	import Badge from '#lib/ui/Badge.svelte';
+	import { createDrawingSync, type DrawingRecord } from './drawings.ts';
 	import { overlaysFor, visibleRangeFor } from './overlays.ts';
 	import { createProvider, TF_MS, TF_TO_VELA, type ChartMeta } from './provider.ts';
 
@@ -28,7 +31,10 @@
 	let chart = $state<Vela | null>(null);
 	let meta = $state<ChartMeta>({});
 	let reconnecting = $state(false);
-	let ids: string[] = [];
+	let saveFailing = $state(false);
+	// signal overlays: never persisted, never sent to the drawings API
+	const overlayIds = new Set<string>();
+	const canDraw = $derived(can(session.me?.role, 'draw'));
 
 	function isDark(): boolean {
 		const t = document.documentElement.dataset.theme;
@@ -57,6 +63,19 @@
 		const mo = new MutationObserver(() => c?.setTheme(theme()));
 		const mq = matchMedia('(prefers-color-scheme: dark)');
 		const retheme = () => c?.setTheme(theme());
+		const offs: (() => void)[] = [];
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let snapshot: DrawingRecord[] = [];
+		const write = untrack(() => canDraw);
+		const sync = createDrawingSync({
+			// after destroy, the last snapshot taken before it
+			all: () => (dead || !c ? snapshot : (snapshot = c.drawings.all())),
+			exclude: overlayIds,
+			canWrite: write,
+			put: (id, r) => unwrap(api.PUT('/chart/drawings/{id}', { params: { path: { id } }, body: { data: r } })),
+			del: (id) => unwrap(api.DELETE('/chart/drawings/{id}', { params: { path: { id } } })),
+			onError: (f) => (saveFailing = f)
+		});
 
 		(async () => {
 			const focus =
@@ -80,7 +99,8 @@
 				symbol: 'mon:XAUUSD',
 				timeframe: TF_TO_VELA[t],
 				live: true,
-				drawings: { toolbar: false },
+				freePan: true,
+				drawings: { toolbar: write },
 				theme: theme(),
 				// deep enough to reach the signal, framed on the first paint
 				...(range
@@ -91,13 +111,39 @@
 					: {})
 			});
 			c.data.registerProvider('mon', provider);
+			await c.ready();
+			if (dead) return;
+			// shared drawings first: fromJSON replaces every drawing, so it must precede the overlays
+			const rows = await unwrap(api.GET('/chart/drawings')).then(
+				// the row key is the id: unique across browsers, unlike Vela's dw-N
+				(r) => r.items.map((d) => ({ ...d.data, id: d.id })),
+				() => [] as DrawingRecord[]
+			);
+			if (dead) return;
+			c.drawings.fromJSON({ version: 1, drawings: rows });
+			const loaded = c.drawings.all();
+			if (!write) for (const d of loaded) c.drawings.lock(d.id);
+			sync.seed(loaded);
+			const schedule = () => {
+				clearTimeout(timer);
+				timer = setTimeout(() => sync.flush(), 400);
+			};
+			for (const ev of ['drawing:created', 'drawing:edited', 'drawing:removed', 'drawing:history'] as const)
+				offs.push(c.on(ev, schedule));
 			chart = c;
 			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 			mq.addEventListener('change', retheme);
 		})();
 
 		return () => {
+			if (c && timer !== undefined) {
+				clearTimeout(timer);
+				snapshot = c.drawings.all();
+				dead = true;
+				sync.flush();
+			}
 			dead = true;
+			for (const off of offs) off();
 			mo.disconnect();
 			mq.removeEventListener('change', retheme);
 			c?.destroy();
@@ -140,8 +186,8 @@
 				})
 			);
 			if (stale) return;
-			for (const id of ids) c.drawings.remove(id);
-			ids = [];
+			for (const id of overlayIds) c.drawings.remove(id);
+			overlayIds.clear();
 			const rows = focus && !page.items.some((s) => s.id === focus.id) ? [...page.items, focus] : page.items;
 			for (const s of rows)
 				for (const o of overlaysFor(s, Date.now())) {
@@ -153,7 +199,7 @@
 					});
 					if (d) {
 						c.drawings.lock(d.id);
-						ids.push(d.id);
+						overlayIds.add(d.id);
 					}
 				}
 		})().catch(() => {});
@@ -170,6 +216,7 @@
 		{#if backup}<Badge tone="fault">Bot price from another broker (cTrader backup)</Badge>{/if}
 		{#if meta.source === 'recording'}<Badge tone="neutral">Recorded data</Badge>{/if}
 		{#if reconnecting}<Badge tone="fault">Reconnecting…</Badge>{/if}
+		{#if saveFailing}<Badge tone="fault">Drawing not saved, retrying</Badge>{/if}
 	</div>
 	<div class="overflow-hidden rounded-base shadow-inset-deep">
 		<div bind:this={el} style:height="{height}px" class="w-full"></div>
