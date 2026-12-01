@@ -79,7 +79,7 @@
 		</div>
 	</Card>
 	<Card class="!p-3 md:!p-4">
-		<PriceChart {tf} {source} {mode} {shadow} focusSignalId={signalId} height={560} onready={(c) => (chart = c)} />
+		<PriceChart {tf} {source} {mode} {shadow} focusSignalId={signalId} height={560} tools onready={(c) => (chart = c)} />
 		<p class="mt-3 px-1 text-sm text-ink-muted">Shadow signals are dashed and faded.</p>
 	</Card>
 </div>
