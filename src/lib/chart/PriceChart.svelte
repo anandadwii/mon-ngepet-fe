@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { createTheme, Vela } from '@luxalgo/vela';
+	import { createTheme, Vela, type InputValue } from '@luxalgo/vela';
 	import { untrack } from 'svelte';
 	import { api, unwrap } from '#lib/api/client.ts';
 	import type { Bars, Mode, Signal, Source, Timeframe } from '#lib/api/types.ts';
@@ -8,6 +8,7 @@
 	import { wibDay } from '#lib/format.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import { createDrawingSync, type DrawingRecord } from './drawings.ts';
+	import { loadIndicators, saveIndicators, snapshotIndicators } from './indicators.ts';
 	import { overlaysFor, visibleRangeFor } from './overlays.ts';
 	import { createProvider, TF_MS, TF_TO_VELA, type ChartMeta } from './provider.ts';
 
@@ -17,7 +18,8 @@
 		mode,
 		shadow,
 		focusSignalId,
-		height = 480
+		height = 480,
+		onready
 	}: {
 		tf: Timeframe;
 		source: Source;
@@ -25,6 +27,7 @@
 		shadow: boolean;
 		focusSignalId?: number;
 		height?: number;
+		onready?: (c: Vela | null) => void;
 	} = $props();
 
 	let el: HTMLDivElement;
@@ -35,6 +38,14 @@
 	// signal overlays: never persisted, never sent to the drawings API
 	const overlayIds = new Set<string>();
 	const canDraw = $derived(can(session.me?.role, 'draw'));
+
+	function store(): Storage | null {
+		try {
+			return localStorage;
+		} catch {
+			return null;
+		}
+	}
 
 	function isDark(): boolean {
 		const t = document.documentElement.dataset.theme;
@@ -130,7 +141,13 @@
 			};
 			for (const ev of ['drawing:created', 'drawing:edited', 'drawing:removed', 'drawing:history'] as const)
 				offs.push(c.on(ev, schedule));
+			const cc = c;
+			for (const i of loadIndicators(store()))
+				cc.addNativeIndicator(i.type, { inputs: i.inputs as Record<string, InputValue> });
+			const saveInd = () => saveIndicators(store(), snapshotIndicators(cc.indicators()));
+			for (const ev of ['indicator:added', 'indicator:removed', 'indicator:inputs'] as const) offs.push(cc.on(ev, saveInd));
 			chart = c;
+			untrack(() => onready?.(cc));
 			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 			mq.addEventListener('change', retheme);
 		})();
@@ -148,6 +165,7 @@
 			mq.removeEventListener('change', retheme);
 			c?.destroy();
 			chart = null;
+			untrack(() => onready?.(null));
 		};
 	});
 

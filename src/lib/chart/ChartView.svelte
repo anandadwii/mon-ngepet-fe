@@ -3,6 +3,8 @@
 	import type { Mode, Source, Timeframe } from '#lib/api/types.ts';
 	import Card from '#lib/ui/Card.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
+	import type { Vela } from '@luxalgo/vela';
+	import IndicatorPicker from './IndicatorPicker.svelte';
 	import PriceChart from './PriceChart.svelte';
 	import { TF_TO_VELA } from './provider.ts';
 
@@ -11,11 +13,12 @@
 	const TFS = Object.keys(TF_TO_VELA) as Timeframe[];
 	const MODES: Mode[] = ['safe', 'moderate', 'aggressive'];
 	const q = $derived(url.searchParams);
-	const tf = $derived<Timeframe>(TFS.find((t) => t === q.get('tf')) ?? 'M15');
+	const tf = $derived<Timeframe>(TFS.find((t) => t === q.get('tf')) ?? 'M30');
 	const signalId = $derived(q.get('signal') ? Number(q.get('signal')) : undefined);
 	const source = $derived<Source>(q.get('source') === 'bot-v3' ? 'bot-v3' : 'bot-v4');
 	const mode = $derived<Mode>(MODES.find((m) => m === q.get('mode')) ?? 'moderate');
 	const shadow = $derived(source === 'bot-v4' && q.get('shadow') === 'true');
+	let chart = $state<Vela | null>(null);
 
 	const go = (patch: Record<string, string | undefined>) => {
 		const next: Record<string, string> = {};
@@ -72,10 +75,11 @@
 				/>
 				Show shadow
 			</label>
+			<IndicatorPicker {chart} />
 		</div>
 	</Card>
 	<Card class="!p-3 md:!p-4">
-		<PriceChart {tf} {source} {mode} {shadow} focusSignalId={signalId} height={560} />
+		<PriceChart {tf} {source} {mode} {shadow} focusSignalId={signalId} height={560} onready={(c) => (chart = c)} />
 		<p class="mt-3 px-1 text-sm text-ink-muted">Shadow signals are dashed and faded.</p>
 	</Card>
 </div>
