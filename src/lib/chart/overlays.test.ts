@@ -27,22 +27,22 @@ const sig = (p: Partial<Signal>): Signal => ({
 const NOW = Date.parse('2026-11-27T13:00:00Z');
 
 describe('overlaysFor', () => {
-	it('closed winner: boxes, TP lines, result label, teal', () => {
+	it('closed winner: position, TP lines, result label, teal', () => {
 		const o = overlaysFor(
 			sig({ status: 'closed', outcome: 'tp2', r_net: 1.21, closed_at: '2026-11-27T12:00:00Z', exit_price: 4091 }),
 			NOW
 		);
-		expect(o.filter((d) => d.type === 'box')).toHaveLength(2);
+		expect(o.filter((d) => d.type === 'position')).toHaveLength(1);
 		const lines = o.filter((d) => d.type === 'trendline');
 		expect(lines.map((l) => l.anchors[0].price)).toEqual([4086, 4081]);
 		expect(o.find((d) => d.text?.value === 'tp2 · +1.21R')).toBeTruthy();
-		expect(o.find((d) => d.type === 'box')!.style.lineColor).toBe(OVERLAY.pos);
-		expect(o.find((d) => d.type === 'box')!.anchors[1].time).toBe(Date.parse('2026-11-27T12:00:00Z'));
+		expect(o.find((d) => d.type === 'position')!.style.lineColor).toBe(OVERLAY.pos);
+		expect(o.find((d) => d.type === 'position')!.anchors[1].time).toBe(Date.parse('2026-11-27T12:00:00Z'));
 	});
 
 	it('open signal runs to now in violet', () => {
 		const o = overlaysFor(sig({}), NOW);
-		const box = o.find((d) => d.type === 'box')!;
+		const box = o.find((d) => d.type === 'position')!;
 		expect(box.anchors[1].time).toBe(NOW);
 		expect(box.style.lineColor).toBe(OVERLAY.open);
 		expect(o.find((d) => d.text?.value === 'Filled')).toBeTruthy();
@@ -51,6 +51,26 @@ describe('overlaysFor', () => {
 	it('shadow is dashed', () => {
 		const o = overlaysFor(sig({ shadow: true }), NOW);
 		expect(o.every((d) => d.style.lineStyle === 'dashed')).toBe(true);
+	});
+	it('a signal with tp1 is one position: entry, sl, tp1', () => {
+		const o = overlaysFor(sig({}), NOW);
+		const p = o.filter((x) => x.type === 'position');
+		expect(p).toHaveLength(1);
+		expect(p[0].anchors.map((a) => a.price)).toEqual([4096, 4101, 4091]);
+		expect(p[0].anchors.map((a) => a.time)).toEqual([Date.parse('2026-11-27T10:00:00Z'), NOW, NOW]);
+		expect(p[0].position).toMatchObject({ showLossSize: false, showPrices: true, profitColor: OVERLAY.pos, lossColor: OVERLAY.neg });
+		expect(o.some((x) => x.type === 'box')).toBe(false);
+	});
+
+	it('shadow position fades its zone colours', () => {
+		const p = overlaysFor(sig({ shadow: true }), NOW).find((x) => x.type === 'position')!;
+		expect(p.position!.profitColor).toMatch(/^rgba\(.*0\.4\)$/);
+	});
+
+	it('without tp1 keeps the SL box', () => {
+		const o = overlaysFor(sig({ tp1: null }), NOW);
+		expect(o.map((x) => x.type)).toContain('box');
+		expect(o.some((x) => x.type === 'position')).toBe(false);
 	});
 });
 

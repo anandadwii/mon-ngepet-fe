@@ -12,10 +12,12 @@ export const OVERLAY = {
 } as const;
 
 export type Overlay = {
-	type: 'box' | 'trendline' | 'text';
+	type: 'position' | 'box' | 'trendline' | 'text';
 	anchors: { time: number; price: number }[];
 	style: { lineColor: string; lineWidth: number; lineStyle: LineStyle; fillColor?: string; fillOpacity?: number };
 	text?: { value: string };
+	// Vela's Long/Short Position settings; risk sizing hidden: the web never trades
+	position?: { showLossSize: false; showPrices: true; profitColor: string; lossColor: string };
 };
 
 function rgba(hex: string, a: number): string {
@@ -42,15 +44,22 @@ export function overlaysFor(s: Signal, nowMs: number): Overlay[] {
 		// alpha in the colour itself: the renderer paints fillColor as given
 		...(fill ? { fillColor: rgba(fill, 0.16 * fade) } : {})
 	});
-	const out: Overlay[] = [
-		{ type: 'box', anchors: [{ time: start, price: s.entry }, { time: end, price: s.sl }], style: style(OVERLAY.neg) }
-	];
-	if (s.tp1 != null)
-		out.push({
-			type: 'box',
-			anchors: [{ time: start, price: s.entry }, { time: end, price: s.tp1 }],
-			style: style(OVERLAY.pos)
-		});
+	const zone = (hex: string) => (s.shadow ? rgba(hex, fade) : hex);
+	const out: Overlay[] =
+		s.tp1 != null
+			? [
+					{
+						type: 'position',
+						anchors: [
+							{ time: start, price: s.entry },
+							{ time: end, price: s.sl },
+							{ time: end, price: s.tp1 }
+						],
+						style: style(),
+						position: { showLossSize: false, showPrices: true, profitColor: zone(OVERLAY.pos), lossColor: zone(OVERLAY.neg) }
+					}
+				]
+			: [{ type: 'box', anchors: [{ time: start, price: s.entry }, { time: end, price: s.sl }], style: style(OVERLAY.neg) }];
 	for (const tp of [s.tp2, s.tp3, s.tp4])
 		if (tp != null)
 			out.push({ type: 'trendline', anchors: [{ time: start, price: tp }, { time: end, price: tp }], style: style() });

@@ -148,6 +148,7 @@
 					const d = c.drawings.add(o.type, {
 						anchors: o.anchors,
 						style: { ...o.style, lineWidth: s.id === scope.focusSignalId ? 2 : o.style.lineWidth },
+						...(o.position ? { props: o.position } : {}),
 						...(o.text ? { text: { value: o.text.value, size: 'small', hAlign: 'center', vAlign: 'top' } } : {})
 					});
 					if (d) {
