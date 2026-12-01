@@ -172,6 +172,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chart/drawings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team-shared chart drawings (one shared layer for XAUUSD, every timeframe) */
+        get: operations["listChartDrawings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chart/drawings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Vela's drawing id, minted by the client. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Create or replace one drawing
+         * @description Upsert. A create sets created_by and updated_by; a replace sets updated_by and updated_at.
+         *     At most 500 drawings and 32 KB of `data` each. Creates are audited (`action=drawing`).
+         */
+        put: operations["putChartDrawing"];
+        post?: never;
+        /** Delete one drawing (idempotent; audited when a row went) */
+        delete: operations["deleteChartDrawing"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/performance/summary": {
         parameters: {
             query?: never;
@@ -679,6 +721,25 @@ export interface components {
             /** @description Manual verdict from the web; null when not reviewed. */
             review: components["schemas"]["Review"] | null;
         };
+        ChartDrawing: {
+            id: string;
+            data: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: int64
+             * @description web.users.telegram_id
+             */
+            created_by: number;
+            created_by_name: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            updated_by: number;
+            updated_by_name: string | null;
+            /** Format: date-time */
+            updated_at: string;
+        };
         Review: {
             /** @enum {string} */
             verdict: "valid" | "invalid";
@@ -1168,7 +1229,7 @@ export interface components {
             /** @description Joined from web.users when known. */
             display_name: string | null;
             /** @enum {string} */
-            action: "login" | "login_denied" | "logout" | "command" | "user_add" | "user_update" | "export";
+            action: "login" | "login_denied" | "logout" | "command" | "user_add" | "user_update" | "export" | "drawing";
             /** @example bot_command:42 */
             target: string | null;
             payload: {
@@ -1735,6 +1796,88 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listChartDrawings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK, ordered by created_at */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ChartDrawing"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    putChartDrawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Vela's drawing id, minted by the client. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description One record of Vela chart.drawings.all(); opaque to the API. */
+                    data: {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartDrawing"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["InvalidArgs"];
+        };
+    };
+    deleteChartDrawing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Vela's drawing id, minted by the client. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted (or there was none) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["InvalidArgs"];
         };
     };
     getPerformanceSummary: {

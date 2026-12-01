@@ -6,6 +6,7 @@ import { http, HttpResponse, sse } from 'msw';
 import type {
 	AuditEntry,
 	BreakdownDim,
+	ChartDrawing,
 	Command,
 	CommandRequest,
 	Config,
@@ -420,6 +421,44 @@ export const handlers = [
 		if (g instanceof Response) return g;
 		const s = mock.db.signals.find((x) => x.id === Number(params.id));
 		return s ? HttpResponse.json(s) : err(404, 'not_found', `signal ${params.id} not found`);
+	}),
+	http.get(`${B}/chart/drawings`, () => {
+		const g = gate('viewer');
+		if (g instanceof Response) return g;
+		return HttpResponse.json({ items: (mock.db.drawings ??= []) });
+	}),
+	http.put(`${B}/chart/drawings/:id`, async ({ request, params }) => {
+		const g = gate('operator');
+		if (g instanceof Response) return g;
+		const id = String(params.id);
+		const body = (await request.json()) as { data?: unknown };
+		const data = body.data;
+		if (!data || typeof data !== 'object' || Array.isArray(data)) return err(422, 'invalid_args', 'data must be an object');
+		const list = (mock.db.drawings ??= []);
+		const now = nowIso();
+		const by = { updated_by: g.user.telegram_id, updated_by_name: g.user.display_name, updated_at: now };
+		let row = list.find((d) => d.id === id);
+		if (row) Object.assign(row, { data, ...by });
+		else {
+			if (list.length >= 500) return err(422, 'invalid_args', 'at most 500 drawings');
+			row = { id, data: data as ChartDrawing['data'], created_by: g.user.telegram_id, created_by_name: g.user.display_name, created_at: now, ...by };
+			list.push(row);
+			audit('drawing', `drawing:${id}`, { op: 'create', type: (data as { type?: string }).type ?? null }, g.user);
+		}
+		saveMock();
+		return HttpResponse.json(row);
+	}),
+	http.delete(`${B}/chart/drawings/:id`, ({ params }) => {
+		const g = gate('operator');
+		if (g instanceof Response) return g;
+		const list = (mock.db.drawings ??= []);
+		const i = list.findIndex((d) => d.id === String(params.id));
+		if (i >= 0) {
+			const [d] = list.splice(i, 1);
+			audit('drawing', `drawing:${d.id}`, { op: 'delete', type: (d.data as { type?: string }).type ?? null }, g.user);
+			saveMock();
+		}
+		return new HttpResponse(null, { status: 204 });
 	}),
 	http.put(`${B}/signals/:id/review`, async ({ request, params }) => {
 		const g = gate('operator');

@@ -18,6 +18,7 @@ export type BotSettings = Schemas['BotSettings'];
 export type HeartbeatPayload = Schemas['HeartbeatPayload'];
 export type Bias = Schemas['Bias'];
 export type Review = Schemas['Review'];
+export type ChartDrawing = Schemas['ChartDrawing'];
 export type ReviewCounts = Schemas['ReviewCounts'];
 export type EquityPoint = Schemas['EquityPoint'];
 export type CalendarDay = Schemas['CalendarDay'];

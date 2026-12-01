@@ -107,6 +107,21 @@ describe('mock api', () => {
 		).rejects.toMatchObject({ status: 403 });
 	});
 
+	it('chart drawings: PUT upserts, GET lists, DELETE removes; viewer refused', async () => {
+		await signIn(1002);
+		const put = () =>
+			unwrap(api.PUT('/chart/drawings/{id}', { params: { path: { id: 'd1' } }, body: { data: { type: 'box' } } }));
+		const first = await put();
+		expect(first).toMatchObject({ id: 'd1', data: { type: 'box' }, created_by_name: 'Budi', updated_by_name: 'Budi' });
+		const again = await put();
+		expect(again.created_at).toBe(first.created_at);
+		expect((await unwrap(api.GET('/chart/drawings'))).items.map((d) => d.id)).toEqual(['d1']);
+		await api.DELETE('/chart/drawings/{id}', { params: { path: { id: 'd1' } } });
+		expect((await unwrap(api.GET('/chart/drawings'))).items).toEqual([]);
+		await signIn(1003);
+		await expect(put()).rejects.toMatchObject({ status: 403, code: 'forbidden' });
+	});
+
 	it('summary group_by=mode: three rows in mode order, no totals', async () => {
 		await signIn(1003);
 		const r = await unwrap(

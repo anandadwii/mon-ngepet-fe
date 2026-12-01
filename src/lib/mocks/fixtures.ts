@@ -1,5 +1,6 @@
 // Deterministic mock data for the MSW API. Range 2026-11-06 … 2026-11-27 WIB.
 import type {
+	ChartDrawing,
 	AuditEntry,
 	BotSettings,
 	Command,
@@ -28,6 +29,7 @@ export type MockDb = {
 	editable: EditableDescriptor['editable'];
 	locked: string[];
 	startedAt: string;
+	drawings: ChartDrawing[];
 };
 
 /** Fixed "now" the fixture timeline is built around (27 Nov 2026 14:15 WIB). */
@@ -442,6 +444,7 @@ export function buildFixtures(seed = 42): MockDb {
 			exit: { kind: 'exit' }
 		},
 		locked: ['risk.slUsd', 'risk.costR'],
-		startedAt: '2026-11-20T03:00:00Z'
+		startedAt: '2026-11-20T03:00:00Z',
+		drawings: []
 	};
 }
