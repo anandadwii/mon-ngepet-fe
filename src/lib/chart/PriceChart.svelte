@@ -9,7 +9,7 @@
 	import Badge from '#lib/ui/Badge.svelte';
 	import { createDrawingSync, type DrawingRecord } from './drawings.ts';
 	import { loadIndicators, saveIndicators, snapshotIndicators } from './indicators.ts';
-	import { overlaysFor, visibleRangeFor } from './overlays.ts';
+	import { isOverlayId, overlayRecords, visibleRangeFor } from './overlays.ts';
 	import { createProvider, TF_MS, TF_TO_VELA, type ChartMeta } from './provider.ts';
 
 	let {
@@ -19,6 +19,7 @@
 		shadow,
 		focusSignalId,
 		height = 480,
+		tools = false,
 		onready
 	}: {
 		tf: Timeframe;
@@ -27,6 +28,8 @@
 		shadow: boolean;
 		focusSignalId?: number;
 		height?: number;
+		/** /chart only: drawing toolbar and saves, saved indicators. Elsewhere the team layer is read-only. */
+		tools?: boolean;
 		onready?: (c: Vela | null) => void;
 	} = $props();
 
@@ -35,8 +38,6 @@
 	let meta = $state<ChartMeta>({});
 	let reconnecting = $state(false);
 	let saveFailing = $state(false);
-	// signal overlays: never persisted, never sent to the drawings API
-	const overlayIds = new Set<string>();
 	const canDraw = $derived(can(session.me?.role, 'draw'));
 
 	function store(): Storage | null {
@@ -77,11 +78,11 @@
 		const offs: (() => void)[] = [];
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let snapshot: DrawingRecord[] = [];
-		const write = untrack(() => canDraw);
+		const write = untrack(() => tools && canDraw);
 		const sync = createDrawingSync({
 			// after destroy, the last snapshot taken before it
 			all: () => (dead || !c ? snapshot : (snapshot = c.drawings.all())),
-			exclude: overlayIds,
+			isExcluded: isOverlayId,
 			canWrite: write,
 			put: (id, r) => unwrap(api.PUT('/chart/drawings/{id}', { params: { path: { id } }, body: { data: r } })),
 			del: (id) => unwrap(api.DELETE('/chart/drawings/{id}', { params: { path: { id } } })),
@@ -131,7 +132,7 @@
 				() => [] as DrawingRecord[]
 			);
 			if (dead) return;
-			c.drawings.fromJSON({ version: 1, drawings: rows });
+			c.drawings.fromJSON({ ...c.drawings.toJSON(), drawings: rows });
 			const loaded = c.drawings.all();
 			if (!write) for (const d of loaded) c.drawings.lock(d.id);
 			sync.seed(loaded);
@@ -142,10 +143,22 @@
 			for (const ev of ['drawing:created', 'drawing:edited', 'drawing:removed', 'drawing:history'] as const)
 				offs.push(c.on(ev, schedule));
 			const cc = c;
-			for (const i of loadIndicators(store()))
-				cc.addNativeIndicator(i.type, { inputs: i.inputs as Record<string, InputValue> });
-			const saveInd = () => saveIndicators(store(), snapshotIndicators(cc.indicators()));
-			for (const ev of ['indicator:added', 'indicator:removed', 'indicator:inputs'] as const) offs.push(cc.on(ev, saveInd));
+			if (untrack(() => tools)) {
+				for (const i of loadIndicators(store()))
+					cc.addNativeIndicator(i.type, { inputs: i.inputs as Record<string, InputValue> });
+				const saveInd = () => saveIndicators(store(), snapshotIndicators(cc.indicators()));
+				for (const ev of ['indicator:added', 'indicator:removed', 'indicator:inputs'] as const)
+					offs.push(cc.on(ev, saveInd));
+			}
+			// leaving or hiding the tab skips the debounce.
+			// ponytail: a closing tab may abort the request; keepalive/sendBeacon if that bites.
+			const now = () => {
+				if (document.visibilityState !== 'hidden') return;
+				clearTimeout(timer);
+				sync.flush();
+			};
+			document.addEventListener('visibilitychange', now);
+			offs.push(() => document.removeEventListener('visibilitychange', now));
 			chart = c;
 			untrack(() => onready?.(cc));
 			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -175,7 +188,8 @@
 		if (chart && chart.market.timeframe !== t) chart.setMarket({ timeframe: t });
 	});
 
-	// overlays for the scope; never persisted, locked, replaced on scope/tf change
+	// overlays for the scope; never persisted, locked, replaced on scope/tf change. Placed with
+	// fromJSON next to the team drawings so they stay out of the undo history (see overlays.ts).
 	$effect(() => {
 		const c = chart;
 		const scope = { source, mode, shadow, tf, focusSignalId };
@@ -204,22 +218,15 @@
 				})
 			);
 			if (stale) return;
-			for (const id of overlayIds) c.drawings.remove(id);
-			overlayIds.clear();
 			const rows = focus && !page.items.some((s) => s.id === focus.id) ? [...page.items, focus] : page.items;
-			for (const s of rows)
-				for (const o of overlaysFor(s, Date.now())) {
-					const d = c.drawings.add(o.type, {
-						anchors: o.anchors,
-						style: { ...o.style, lineWidth: s.id === scope.focusSignalId ? 2 : o.style.lineWidth },
-						...(o.position ? { props: o.position } : {}),
-						...(o.text ? { text: { value: o.text.value, size: 'small', hAlign: 'center', vAlign: 'top' } } : {})
-					});
-					if (d) {
-						c.drawings.lock(d.id);
-						overlayIds.add(d.id);
-					}
-				}
+			const doc = c.drawings.toJSON();
+			c.drawings.fromJSON({
+				...doc,
+				drawings: [
+					...doc.drawings.filter((d) => !isOverlayId(d.id)),
+					...overlayRecords(rows, scope.focusSignalId, Date.now())
+				]
+			});
 		})().catch(() => {});
 		return () => (stale = true);
 	});

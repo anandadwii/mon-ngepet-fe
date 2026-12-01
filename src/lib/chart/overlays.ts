@@ -1,6 +1,6 @@
 // Signal overlays for the Vela price chart. Canvas needs concrete colours, so these are
 // mid-tone token values readable on both the light and the dark clay.
-import type { LineStyle } from '@luxalgo/vela';
+import type { LineStyle, SerializedDrawing } from '@luxalgo/vela';
 import type { Signal } from '#lib/api/types.ts';
 import { signedR } from '#lib/format.ts';
 
@@ -87,4 +87,31 @@ export function visibleRangeFor(s: Signal, nowMs: number): { from: number; to: n
 		from: Date.parse(s.created_at) - PAD,
 		to: (s.closed_at ? Date.parse(s.closed_at) : nowMs) + PAD
 	};
+}
+
+// Overlays live in their own id namespace and are placed with drawings.fromJSON, never add():
+// add() records undo steps and mints Vela's dw-N ids, so Ctrl+Z could resurrect an overlay as a
+// user drawing (and save it) or hand a user drawing an overlay's id.
+const PREFIX = 'ov-';
+
+export const isOverlayId = (id: string): boolean => id.startsWith(PREFIX);
+
+export function overlayRecords(signals: Signal[], focusId: number | undefined, nowMs: number): SerializedDrawing[] {
+	return signals.flatMap((s) =>
+		overlaysFor(s, nowMs).map(
+			(o, i): SerializedDrawing => ({
+				id: `${PREFIX}${s.id}-${i}`,
+				type: o.type,
+				paneId: 'price',
+				anchors: o.anchors,
+				style: { ...o.style, lineWidth: s.id === focusId ? 2 : o.style.lineWidth } as SerializedDrawing['style'],
+				...(o.text ? { text: { value: o.text.value, size: 'small', hAlign: 'center', vAlign: 'top' } as SerializedDrawing['text'] } : {}),
+				...(o.position ? { props: o.position } : {}),
+				locked: true,
+				visible: true,
+				zIndex: 0,
+				createdAt: nowMs
+			})
+		)
+	);
 }

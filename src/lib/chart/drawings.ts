@@ -1,6 +1,6 @@
 // Team-shared drawings: diff the chart against what the server last acknowledged and send only
 // the difference. Diffing (not per-drawing events) because undo/redo raise one `drawing:history`
-// with no ids. Signal overlays are drawings too; their ids sit in `exclude` and are never sent.
+// with no ids. Signal overlays are drawings too; `isExcluded` names them and they are never sent.
 // Vela mints ids from a per-page counter (`dw-N`), so two open charts can mint the same one: each
 // new drawing gets its own server key, and a reload restores drawings under that key as their id.
 
@@ -20,23 +20,25 @@ export function diffDrawings(
 
 export function createDrawingSync(deps: {
 	all: () => DrawingRecord[];
-	exclude: Set<string>;
+	isExcluded: (id: string) => boolean;
 	canWrite: boolean;
 	put: (key: string, r: DrawingRecord) => Promise<unknown>;
 	del: (key: string) => Promise<unknown>;
 	onError: (failing: boolean) => void;
 	newKey?: () => string;
+	retryMs?: number;
 }): { seed(records: DrawingRecord[]): void; flush(): Promise<void> } {
 	const synced = new Map<string, string>();
 	const keys = new Map<string, string>(); // chart id → server key
 	const newKey = deps.newKey ?? (() => crypto.randomUUID());
 	const keyOf = (id: string) => keys.get(id) ?? keys.set(id, newKey()).get(id)!;
 	let queue = Promise.resolve();
+	let retry: ReturnType<typeof setTimeout> | undefined;
 
 	async function run() {
 		const { put, del } = diffDrawings(
 			synced,
-			deps.all().filter((r) => !deps.exclude.has(r.id))
+			deps.all().filter((r) => !deps.isExcluded(r.id))
 		);
 		let failed = false;
 		await Promise.all([
@@ -55,6 +57,14 @@ export function createDrawingSync(deps: {
 			)
 		]);
 		deps.onError(failed);
+		clearTimeout(retry);
+		// a failure retries on its own (a deploy, a dropped connection), not only on the next edit
+		if (failed) retry = setTimeout(flush, deps.retryMs ?? 5000);
+	}
+
+	function flush(): Promise<void> {
+		if (!deps.canWrite) return Promise.resolve();
+		return (queue = queue.then(run));
 	}
 
 	return {
@@ -65,9 +75,6 @@ export function createDrawingSync(deps: {
 			}
 		},
 		// serialized: a slow request never races the next flush
-		flush() {
-			if (!deps.canWrite) return Promise.resolve();
-			return (queue = queue.then(run));
-		}
+		flush
 	};
 }

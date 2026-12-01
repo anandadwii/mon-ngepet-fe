@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Signal } from '#lib/api/types.ts';
 import { buildFixtures } from '#lib/mocks/fixtures.ts';
-import { OVERLAY, overlaysFor, visibleRangeFor } from './overlays.ts';
+import { isOverlayId, OVERLAY, overlayRecords, overlaysFor, visibleRangeFor } from './overlays.ts';
 
 const base = buildFixtures(42).signals[0] as Signal;
 const sig = (p: Partial<Signal>): Signal => ({
@@ -80,5 +80,26 @@ describe('visibleRangeFor', () => {
 			from: Date.parse('2026-11-27T08:00:00Z'),
 			to: Date.parse('2026-11-27T14:00:00Z')
 		});
+	});
+});
+
+describe('overlayRecords', () => {
+	it('own id namespace, price pane, locked; focus drawn at width 2', () => {
+		const a = sig({ id: 7 });
+		const b = sig({ id: 9 });
+		const recs = overlayRecords([a, b], 9, NOW);
+		expect(recs.every((r) => isOverlayId(r.id) && r.paneId === 'price' && r.locked && r.visible)).toBe(true);
+		expect(new Set(recs.map((r) => r.id)).size).toBe(recs.length);
+		expect(recs[0].id).toBe('ov-7-0');
+		const pos = recs.filter((r) => r.type === 'position');
+		expect(pos.map((r) => r.style.lineWidth)).toEqual([1, 2]);
+		expect(pos[0].props).toMatchObject({ showLossSize: false });
+		expect(recs.find((r) => r.type === 'text')!.text).toMatchObject({ value: 'Filled', size: 'small' });
+	});
+
+	it('isOverlayId only matches the ov- prefix', () => {
+		expect(isOverlayId('ov-1-0')).toBe(true);
+		expect(isOverlayId('dw-3')).toBe(false);
+		expect(isOverlayId('3ec5d0aa-6579')).toBe(false);
 	});
 });

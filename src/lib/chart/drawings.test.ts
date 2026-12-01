@@ -24,7 +24,8 @@ function setup(over: Partial<Parameters<typeof createDrawingSync>[0]> = {}) {
 	const newKey = () => `k${++n}`;
 	const onError = vi.fn();
 	const exclude = new Set<string>();
-	const sync = createDrawingSync({ all: () => records, exclude, canWrite: true, put, del, onError, newKey, ...over });
+	const isExcluded = (id: string) => exclude.has(id);
+	const sync = createDrawingSync({ all: () => records, canWrite: true, put, del, onError, newKey, isExcluded, ...over });
 	return { sync, put, del, onError, exclude, set: (r: DrawingRecord[]) => (records = r) };
 }
 
@@ -85,6 +86,24 @@ describe('createDrawingSync', () => {
 		t.set([box('srv-1', 5)]);
 		await t.sync.flush();
 		expect(t.del).toHaveBeenCalledWith('k1');
+	});
+
+	it('while failing it retries on its own after retryMs, then stops', async () => {
+		vi.useFakeTimers();
+		try {
+			const t = setup({ retryMs: 5000 });
+			t.put.mockRejectedValueOnce(new Error('deploy'));
+			t.set([box('a')]);
+			await t.sync.flush();
+			expect(t.put).toHaveBeenCalledTimes(1);
+			await vi.advanceTimersByTimeAsync(5000);
+			expect(t.put).toHaveBeenCalledTimes(2);
+			expect(t.onError).toHaveBeenLastCalledWith(false);
+			await vi.advanceTimersByTimeAsync(20000);
+			expect(t.put).toHaveBeenCalledTimes(2);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('a failed delete is retried', async () => {
