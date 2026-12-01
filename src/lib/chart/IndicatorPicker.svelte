@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Vela } from '@luxalgo/vela';
 	import Button from '#lib/ui/Button.svelte';
-	import { SKIP_TYPES } from './indicators.ts';
+	import { matchIndicator, SKIP_TYPES } from './indicators.ts';
 
 	let { chart }: { chart: Vela | null } = $props();
 
@@ -10,7 +10,7 @@
 	let filter = $state('');
 	let all = $state<{ type: string; title: string }[]>([]);
 
-	const shown = $derived(all.filter((i) => i.title.toLowerCase().includes(filter.trim().toLowerCase())));
+	const shown = $derived(all.filter((i) => matchIndicator(i, filter)));
 
 	async function open() {
 		if (!chart) return;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INDICATORS_KEY, loadIndicators, saveIndicators, snapshotIndicators } from './indicators.ts';
+import { INDICATORS_KEY, loadIndicators, matchIndicator, saveIndicators, snapshotIndicators } from './indicators.ts';
 
 const memory = () => {
 	const m = new Map<string, string>();
@@ -58,5 +58,15 @@ describe('snapshotIndicators', () => {
 		expect(snapshotIndicators([h('volume'), h('rsi', { length: 14 }), h(undefined), h('vpvr')])).toEqual([
 			{ type: 'rsi', inputs: { length: 14 } }
 		]);
+	});
+});
+
+describe('matchIndicator', () => {
+	const rsi = { type: 'rsi', title: 'Relative Strength Index' };
+	it('matches the short id as well as the title, case-insensitive', () => {
+		expect(matchIndicator(rsi, 'RSI')).toBe(true);
+		expect(matchIndicator(rsi, ' strength ')).toBe(true);
+		expect(matchIndicator(rsi, '')).toBe(true);
+		expect(matchIndicator(rsi, 'macd')).toBe(false);
 	});
 });

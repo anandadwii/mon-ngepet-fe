@@ -34,3 +34,9 @@ export function snapshotIndicators(
 		.filter((h) => h.nativeType && !SKIP_TYPES.has(h.nativeType))
 		.map((h) => ({ type: h.nativeType!, inputs: h.inputValues() }));
 }
+
+/** Picker filter: titles are long ("Relative Strength Index"), so the short id ("rsi") matches too. */
+export function matchIndicator(i: { type: string; title: string }, query: string): boolean {
+	const q = query.trim().toLowerCase();
+	return `${i.title} ${i.type}`.toLowerCase().includes(q);
+}
