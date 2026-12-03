@@ -1,10 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vitest';
 import { api, unwrap } from '#lib/api/client.ts';
 import type { ConfigModeGroup } from '#lib/api/types.ts';
 import { server } from '#lib/mocks/server.ts';
 import { mock } from '#lib/mocks/state.ts';
-import { clientCheck, replaceWarning } from './propose.ts';
+import { clientCheck, groupOf, groupRank, labelOf, replaceWarning } from './propose.ts';
 import ProposeForm from './ProposeForm.svelte';
 
 describe('clientCheck', () => {
@@ -18,6 +18,18 @@ describe('clientCheck', () => {
 	it('exit ladder', () => {
 		expect(clientCheck({ kind: 'exit' }, { tps: [{ r: 1, pct: 50 }, { r: 1, pct: 50 }] })).toBe('R must increase at every step');
 		expect(clientCheck({ kind: 'exit' }, { tps: [{ r: 1, pct: 50 }, { r: 2, pct: 40 }] })).toBe('Percentages must add up to 100');
+	});
+});
+
+describe('labels and groups', () => {
+	it('humanises known paths and falls back to the raw path', () => {
+		expect(labelOf('engines.fib.entryRatio')).toBe('Entry ratio');
+		expect(labelOf('engines.new.thing')).toBe('engines.new.thing');
+	});
+	it('groups engine keys by engine, others by first segment, unknown last', () => {
+		expect(['engines.smc.enabled', 'engines.priority', 'risk.slUsd', 'exit', 'foo.bar'].map(groupOf)).toEqual(['SMC', 'Engines', 'Risk', 'Exit', 'Foo']);
+		expect(groupRank('SMC')).toBe(0);
+		expect(groupRank('Foo')).toBeGreaterThan(groupRank('Exit'));
 	});
 });
 
@@ -37,7 +49,7 @@ async function moderateGroup(): Promise<ConfigModeGroup> {
 }
 
 describe('ProposeForm', () => {
-	it('locks, prefills and posts a number', async () => {
+	it('prefills every setting, allows one change, posts it', async () => {
 		mock.role = 'operator';
 		mock.userId = 1002;
 		const group = await moderateGroup();
@@ -48,13 +60,19 @@ describe('ProposeForm', () => {
 		server.events.on('request:start', listen);
 		render(ProposeForm, { group, role: 'operator', botDown: false });
 
-		const path = (await screen.findByLabelText('Setting')) as HTMLSelectElement;
-		const locked = (await within(path).findByRole('option', { name: /risk\.slUsd/ })) as HTMLOptionElement;
-		expect(locked.disabled).toBe(true);
-
-		await fireEvent.change(path, { target: { value: 'engines.fib.entryRatio' } });
-		const input = (await screen.findByLabelText('New value')) as HTMLInputElement;
+		const input = (await screen.findByLabelText('Entry ratio')) as HTMLInputElement;
+		const other = screen.getByLabelText('Minimum confluence') as HTMLInputElement;
 		expect(input.value).toBe('0.618');
+		expect(other.value).not.toBe('');
+		expect(screen.getByText(/Stop loss \(USD\)/)).toBeTruthy();
+		expect(screen.queryByLabelText('Setting')).toBeNull();
+
+		await fireEvent.input(input, { target: { value: '0.705' } });
+		expect(other.disabled).toBe(true);
+		await fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+		expect(other.disabled).toBe(false);
+		expect(input.value).toBe('0.618');
+
 		await fireEvent.input(input, { target: { value: '0.705' } });
 		await fireEvent.input(screen.getByLabelText('Rationale'), { target: { value: 'deeper fib' } });
 		await fireEvent.click(screen.getByRole('button', { name: 'Submit proposal' }));
@@ -67,6 +85,16 @@ describe('ProposeForm', () => {
 		server.events.removeListener('request:start', listen);
 	});
 
+	it('a key missing from an older active config is not a change', async () => {
+		mock.role = 'operator';
+		mock.userId = 1002;
+		const group = structuredClone(await moderateGroup());
+		delete (group.active!.params as { engines: { fib: Record<string, unknown> } }).engines.fib.entryRatio;
+		render(ProposeForm, { group, role: 'operator', botDown: false });
+		expect(((await screen.findByLabelText('Minimum confluence')) as HTMLInputElement).disabled).toBe(false);
+		expect(screen.getByText('Change a setting first')).toBeTruthy();
+	});
+
 	it('stale bot disables the form', async () => {
 		mock.role = 'operator';
 		mock.userId = 1002;
@@ -74,6 +102,6 @@ describe('ProposeForm', () => {
 		mock.stale = true;
 		render(ProposeForm, { group, role: 'operator', botDown: false });
 		expect((await screen.findAllByText("Bot not running — commands won't execute")).length).toBeGreaterThan(0);
-		expect(((await screen.findByLabelText('Setting')) as HTMLSelectElement).disabled).toBe(true);
+		expect((screen.getByLabelText('Rationale') as HTMLTextAreaElement).disabled).toBe(true);
 	});
 });

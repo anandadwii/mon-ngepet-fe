@@ -7,8 +7,9 @@
 		descriptor,
 		value,
 		onchange,
+		label,
 		disabled = false
-	}: { descriptor: EditableKey; value: unknown; onchange: (v: unknown) => void; disabled?: boolean } = $props();
+	}: { descriptor: EditableKey; value: unknown; onchange: (v: unknown) => void; label: string; disabled?: boolean } = $props();
 
 	const id = $props.id();
 	const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -24,7 +25,7 @@
 
 {#if d.kind === 'num' || d.kind === 'int'}
 	<div class="flex flex-col gap-1 text-sm font-medium">
-		<label for="{id}-v">New value</label>
+		<label for="{id}-v">{label}</label>
 		<input
 			id="{id}-v"
 			type="number"
@@ -41,11 +42,11 @@
 {:else if d.kind === 'bool'}
 	<label class="flex min-h-11 items-center gap-2 text-sm font-medium">
 		<input type="checkbox" class="min-h-0" {disabled} checked={value === true} onchange={(e) => onchange(e.currentTarget.checked)} />
-		New value: {value === true ? 'on' : 'off'}
+		{label}: {value === true ? 'on' : 'off'}
 	</label>
 {:else if d.kind === 'enum'}
 	<label class="flex flex-col gap-1 text-sm font-medium"
-		>New value
+		>{label}
 		<select
 			{disabled}
 			value={String((d.options ?? []).findIndex((o) => same(o, value)))}
@@ -56,7 +57,7 @@
 	</label>
 {:else if d.kind === 'subset'}
 	<fieldset class="flex flex-wrap gap-3" {disabled}>
-		<legend class="mb-2 text-sm font-medium">New value</legend>
+		<legend class="mb-2 text-sm font-medium">{label}</legend>
 		{#each d.options ?? [] as o (String(o))}
 			<label class="flex min-h-11 items-center gap-2 text-sm">
 				<input
@@ -71,7 +72,7 @@
 	</fieldset>
 {:else if d.kind === 'permutation'}
 	<fieldset {disabled}>
-		<legend class="mb-2 text-sm font-medium">New order</legend>
+		<legend class="mb-2 text-sm font-medium">{label}</legend>
 		<ol class="flex flex-col gap-2">
 			{#each list as o, i (String(o))}
 				<li class="flex items-center gap-3 rounded-inner px-3 py-1 shadow-inset-sm">

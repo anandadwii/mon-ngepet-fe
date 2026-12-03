@@ -3,7 +3,8 @@
 	import type { ConfigModeGroup, EditableDescriptor, Role } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
 	import { BOT_DOWN } from '#lib/commands/runner.svelte.ts';
-	import { clientCheck, getPath, replaceWarning } from './propose.ts';
+	import Badge from '#lib/ui/Badge.svelte';
+	import { clientCheck, getPath, groupOf, groupRank, labelOf, replaceWarning } from './propose.ts';
 	import { fmtValue } from './summary.ts';
 	import ValueInput from './ValueInput.svelte';
 
@@ -17,35 +18,43 @@
 	let desc = $state<EditableDescriptor | null>(null);
 	let stale = $state(false);
 	let loadError = $state<string | null>(null);
-	let path = $state('');
-	let value = $state<unknown>(null);
+	let values = $state<Record<string, unknown>>({});
 	let rationale = $state('');
+
+	// null, not undefined: rows from before a key existed (e.g. engines.amd) must not read as "changed".
+	const currentOf = (p: string) => (group.active ? getPath(group.active.params, p) : undefined) ?? null;
+	const reset = (p: string) => (values[p] = structuredClone($state.snapshot(currentOf(p))));
 
 	$effect(() => {
 		unwrap(api.GET('/configs/v4/editable'))
-			.then((d) => (desc = d))
+			.then((d) => {
+				Object.keys(d.editable).forEach(reset);
+				desc = d;
+			})
 			.catch((e) => {
 				if (e instanceof ApiError && e.code === 'bot_stale') stale = true;
 				else loadError = e instanceof ApiError ? e.message : 'Failed to load the editable settings';
 			});
 	});
 
-	const keys = $derived(desc ? Object.keys(desc.editable).sort() : []);
-	const d = $derived(desc && path ? desc.editable[path] : null);
-	const current = $derived(path && group.active ? getPath(group.active.params, path) : undefined);
-	const disabled = $derived(stale || botDown);
+	type Row = { path: string; locked: boolean };
+	const groups = $derived.by(() => {
+		const rows: Row[] = [
+			...Object.keys(desc?.editable ?? {}).map((path) => ({ path, locked: false })),
+			...(desc?.locked ?? []).map((path) => ({ path, locked: true }))
+		].sort((a, b) => groupRank(groupOf(a.path)) - groupRank(groupOf(b.path))); // stable: keeps the bot's key order
+		return Map.groupBy(rows, (r) => groupOf(r.path));
+	});
 
-	function pick(p: string) {
-		path = p;
-		value = p && group.active ? structuredClone($state.snapshot(getPath(group.active.params, p)) ?? null) : null;
-	}
+	// One change per proposal: the first path whose value differs from the active config.
+	const path = $derived(Object.keys(desc?.editable ?? {}).find((p) => fmtValue(values[p]) !== fmtValue(currentOf(p))) ?? '');
+	const d = $derived(desc && path ? desc.editable[path] : null);
+	const disabled = $derived(stale || botDown);
 
 	const problem = $derived(
 		!d
-			? 'Pick a setting'
-			: (clientCheck(d, value) ??
-				(fmtValue(value) === fmtValue(current) ? 'Change the value first' : null) ??
-				(rationale.trim() ? null : 'Add a rationale'))
+			? 'Change a setting first'
+			: (clientCheck(d, values[path]) ?? (rationale.trim() ? null : 'Add a rationale'))
 	);
 	const warning = $derived(replaceWarning(group));
 	const id = $props.id();
@@ -55,20 +64,51 @@
 	{#if stale}<p class="text-sm text-fault-ink">{BOT_DOWN}</p>{/if}
 	{#if loadError}<p role="alert" class="text-sm text-fault-ink">{loadError}</p>{/if}
 
-	<label class="flex flex-col gap-1 text-sm font-medium" for="{id}-path"
-		>Setting
-		<select id="{id}-path" disabled={disabled || !desc} value={path} onchange={(e) => pick(e.currentTarget.value)}>
-			<option value="">Choose a setting…</option>
-			{#each keys as k (k)}<option value={k}>{k}</option>{/each}
-			{#each desc?.locked ?? [] as k (k)}<option value={k} disabled>{k} · Locked</option>{/each}
-		</select>
-	</label>
-
-	{#if d}
-		<p class="text-sm text-ink-muted">Current: <span class="font-mono">{fmtValue(current)}</span></p>
-		{#key path}
-			<ValueInput descriptor={d} {value} onchange={(v) => (value = v)} {disabled} />
-		{/key}
+	{#if !group.active}
+		<p class="text-sm text-ink-muted">No active config to change.</p>
+	{:else if desc}
+		<p class="text-sm text-ink-muted">
+			{path ? 'One change per proposal — reset to edit another setting.' : 'Values below are the active config. Change one setting.'}
+		</p>
+		<div class="flex flex-col gap-3">
+			{#each groups as [name, rows] (name)}
+				<details class="rounded-base px-4 shadow-inset-sm">
+					<summary class="min-h-11 cursor-pointer py-3 font-medium"
+						>{name} <span class="text-sm font-normal text-ink-muted">· {rows.length} settings{rows.some((r) => r.path === path) ? ' · 1 change' : ''}</span></summary
+					>
+					<div class="flex flex-col gap-5 pb-4">
+						{#each rows as r (r.path)}
+							<div class="flex flex-col gap-1">
+								{#if r.locked}
+									<p class="flex flex-wrap items-center gap-2 text-sm font-medium">
+										{labelOf(r.path)} <span class="font-mono font-normal">{fmtValue(currentOf(r.path))}</span>
+										<Badge tone="neutral">Locked</Badge>
+									</p>
+								{:else}
+									<ValueInput
+										descriptor={desc.editable[r.path]}
+										label={labelOf(r.path)}
+										value={values[r.path]}
+										onchange={(v) => (values[r.path] = v)}
+										disabled={disabled || (!!path && path !== r.path)}
+									/>
+								{/if}
+								<span class="font-mono text-xs text-ink-muted">{r.path}</span>
+								{#if r.path === path}
+									<div class="flex flex-wrap items-center gap-3 text-sm">
+										<Badge tone="accent">Changed</Badge>
+										<span class="text-ink-muted">was <span class="font-mono">{fmtValue(currentOf(path))}</span></span>
+										<button type="button" class="min-h-11 rounded-base px-3 shadow-extruded-sm active:shadow-inset-sm" onclick={() => reset(path)}
+											>Reset</button
+										>
+									</div>
+								{/if}
+							</div>
+						{/each}
+					</div>
+				</details>
+			{/each}
+		</div>
 	{/if}
 
 	<label class="flex flex-col gap-1 text-sm font-medium" for="{id}-why"
@@ -87,13 +127,14 @@
 		variant="primary"
 		request={() => ({
 			type: 'propose',
-			args: { mode: group.mode, path, value: $state.snapshot(value), rationale: rationale.trim() }
+			args: { mode: group.mode, path, value: $state.snapshot(values[path]), rationale: rationale.trim() }
 		})}
 		confirmTitle="Propose a change to {group.mode}?"
 		confirmLabel="Propose"
 		ondone={() => ondone?.()}
 	>
-		<p class="font-mono">{path}: {fmtValue(current)} → {fmtValue(value)}</p>
+		<p>{labelOf(path)} <span class="font-mono">({path})</span></p>
+		<p class="font-mono">{fmtValue(currentOf(path))} → {fmtValue(values[path])}</p>
 		{#if warning}<p class="mt-3">{warning}</p>{/if}
 		<p class="mt-3">The bot validates it and creates a proposal. An owner activates it.</p>
 	</CommandButton>
