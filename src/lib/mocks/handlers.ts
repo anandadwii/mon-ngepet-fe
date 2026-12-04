@@ -28,6 +28,7 @@ import { barAt, TF_SEC } from './bars.ts';
 import type { ConfigRow } from './fixtures.ts';
 import { computeBreakdown, computeCalendar, computeEquity, computeMetrics, jsonDiff } from './metrics.ts';
 import { mock, saveMock, settleCommands } from './state.ts';
+import { newsWindow } from './news.ts';
 
 type StreamBarEvent = Schemas['StreamBarEvent'];
 
@@ -421,6 +422,30 @@ export const handlers = [
 		if (g instanceof Response) return g;
 		const s = mock.db.signals.find((x) => x.id === Number(params.id));
 		return s ? HttpResponse.json(s) : err(404, 'not_found', `signal ${params.id} not found`);
+	}),
+	http.get(`${B}/news/calendar`, () => {
+		const g = gate('viewer');
+		if (g instanceof Response) return g;
+		const { briefs, ...w } = newsWindow();
+		return HttpResponse.json({
+			...w,
+			briefs: briefs.map(({ id, kind, release_at, verdict, path, confidence, grade }) => ({
+				id,
+				kind,
+				release_at,
+				verdict,
+				path,
+				confidence,
+				grade
+			})),
+			calendar_error: null
+		});
+	}),
+	http.get(`${B}/news/briefs/:id`, ({ params }) => {
+		const g = gate('viewer');
+		if (g instanceof Response) return g;
+		const b = newsWindow().briefs.find((x) => x.id === Number(params.id));
+		return b ? HttpResponse.json(b) : err(404, 'not_found', 'no such brief');
 	}),
 	http.get(`${B}/chart/drawings`, () => {
 		const g = gate('viewer');

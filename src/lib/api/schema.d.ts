@@ -214,6 +214,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/news/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * High-impact US releases, today 00:00 WIB through +7 days, plus release briefs in that window
+         * @description Events come from biquote's calendar (cached 60 s; a stale cache of the same window is served
+         *     when biquote fails). With no events to serve, `events` is empty and `calendar_error` is set;
+         *     `briefs` is always returned. Attach a brief to the events whose `time` equals its `release_at`.
+         */
+        get: operations["getNewsCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/news/briefs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One release brief with its post-mortem */
+        get: operations["getNewsBrief"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/performance/summary": {
         parameters: {
             query?: never;
@@ -720,6 +759,82 @@ export interface components {
             bias: components["schemas"]["Bias"] | null;
             /** @description Manual verdict from the web; null when not reviewed. */
             review: components["schemas"]["Review"] | null;
+        };
+        CalendarEvent: {
+            /** @description biquote event id */
+            id: string;
+            /** Format: date-time */
+            time: string;
+            name: string;
+            /** @description percent | none | barrel | … */
+            unit: string | null;
+            actual: number | null;
+            /** @description biquote's forecast */
+            consensus: number | null;
+            previous: number | null;
+        };
+        BriefSummary: {
+            /** Format: int64 */
+            id: number;
+            /** @description skill name: cpi | ppi | nfp | fomc | … */
+            kind: string;
+            /**
+             * Format: date-time
+             * @description FOMC: the statement time, not the press conference
+             */
+            release_at: string;
+            /** @enum {string} */
+            verdict: "BUY" | "SELL" | "NO-TRADE";
+            /**
+             * @description NO-TRADE is exactly Path C
+             * @enum {string}
+             */
+            path: "A" | "B" | "C";
+            /** @description price-bias confidence */
+            confidence: number | null;
+            /** @description CPI §5 score */
+            tradeability: number | null;
+            /**
+             * @description hit | miss for BUY/SELL; pass-ok | pass-missed for NO-TRADE
+             * @enum {string|null}
+             */
+            grade: "hit" | "miss" | "pass-ok" | "pass-missed" | null;
+        };
+        /** @description One scored series from analysis/fundamentals.js; surprise and hit arrive with the post-mortem. */
+        Lean: {
+            /** @description strong+ | leaning+ | neutral | leaning− | strong− */
+            label: string;
+            sum: number;
+            /** @description AGREE+ | AGREE− | SPLIT | INSUFFICIENT */
+            anchors: string;
+            confidence: number;
+            surprise?: number | string | null;
+            hit?: boolean | null;
+        };
+        /** @description XAU move in $ from ref after the release, written by the post-mortem. */
+        Reaction: {
+            ref?: number;
+            m1?: number | null;
+            m5?: number | null;
+            m10?: number | null;
+            m30?: number | null;
+            m60?: number | null;
+            reversed?: boolean | null;
+            path_a?: string | null;
+            path_b?: string | null;
+        };
+        Brief: components["schemas"]["BriefSummary"] & {
+            /** @description keyed by series id */
+            leans: {
+                [key: string]: components["schemas"]["Lean"];
+            };
+            brief_md: string;
+            /** Format: date-time */
+            briefed_at: string;
+            reaction: components["schemas"]["Reaction"] | null;
+            postmortem_md: string | null;
+            /** Format: date-time */
+            graded_at: string | null;
         };
         ChartDrawing: {
             id: string;
@@ -1878,6 +1993,59 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["Forbidden"];
             422: components["responses"]["InvalidArgs"];
+        };
+    };
+    getNewsCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        from: string;
+                        /** Format: date-time */
+                        to: string;
+                        events: components["schemas"]["CalendarEvent"][];
+                        briefs: components["schemas"]["BriefSummary"][];
+                        calendar_error: string | null;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getNewsBrief: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Brief"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["NotFound"];
         };
     };
     getPerformanceSummary: {

@@ -7,6 +7,7 @@
 	import BiasStrip from '#lib/live/BiasStrip.svelte';
 	import BotV4Card from '#lib/live/BotV4Card.svelte';
 	import LiveSignals from '#lib/live/LiveSignals.svelte';
+	import NewsCalendar from '#lib/news/NewsCalendar.svelte';
 	import TodayCloses from '#lib/live/TodayCloses.svelte';
 	import { botDown, isPaused } from '#lib/live/status.ts';
 	import { todayCloses } from '#lib/live/today.ts';
@@ -82,6 +83,8 @@
 			{/snippet}
 			<LiveSignals {rows} role={session.me?.role} botDown={botDown(status)} {paused} {nowMs} onchange={refresh} />
 		</Card>
+
+		<NewsCalendar />
 
 		<div class="grid gap-6 md:gap-8 lg:grid-cols-12 lg:items-start">
 			<div class="lg:col-span-8"><TodayCloses {groups} /></div>

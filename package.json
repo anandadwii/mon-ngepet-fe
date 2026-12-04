@@ -17,7 +17,7 @@
     "test:unit": "TZ=America/New_York vitest",
     "test": "TZ=America/New_York vitest run",
     "gen:api": "openapi-typescript api/openapi.yaml -o src/lib/api/schema.d.ts",
-    "sync:contract": "git -C ../mon-ngepet-be show contract-v3:openapi.yaml > api/openapi.yaml && bun run gen:api"
+    "sync:contract": "git -C ../mon-ngepet-be show contract-v4:openapi.yaml > api/openapi.yaml && bun run gen:api"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^4.0.1",
@@ -38,6 +38,7 @@
   },
   "dependencies": {
     "@luxalgo/vela": "0.10.19",
+    "marked": "^18.4.0",
     "openapi-fetch": "^0.17"
   },
   "msw": {
