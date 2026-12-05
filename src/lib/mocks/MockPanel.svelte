@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import type { Role } from '#lib/api/types.ts';
 	import { mock, resetMockState, saveMock } from './state.ts';
 
@@ -11,15 +12,15 @@
 	}
 </script>
 
-<div class="fixed right-3 bottom-24 z-50 text-sm md:bottom-3">
+<div class="fixed right-3 bottom-36 z-50 text-sm md:bottom-24">
 	{#if open}
-		<div class="flex w-64 flex-col gap-3 rounded-base bg-clay p-4 shadow-extruded">
+		<div class="flex w-64 flex-col gap-3 rounded-xl border bg-popover p-4 shadow-lg">
 			<div class="flex items-center justify-between">
-				<strong class="font-display">Mock API</strong>
-				<button type="button" class="min-h-11 px-2" onclick={() => (open = false)}>Close</button>
+				<strong class="font-semibold">Mock API</strong>
+				<button type="button" class={buttonVariants({ variant: 'ghost', size: 'sm' })} onclick={() => (open = false)}>Close</button>
 			</div>
 			<label class="flex flex-col gap-1">
-				<span class="text-ink-muted">Signed in as</span>
+				<span class="text-muted-foreground">Signed in as</span>
 				<select
 					value={mock.role ?? ''}
 					onchange={(e) => {
@@ -38,7 +39,7 @@
 			<label class="flex min-h-11 items-center gap-2">
 				<input
 					type="checkbox"
-					class="min-h-0"
+					
 					checked={mock.stale}
 					onchange={(e) => {
 						mock.stale = e.currentTarget.checked;
@@ -48,7 +49,7 @@
 				Bot stale
 			</label>
 			<label class="flex flex-col gap-1">
-				<span class="text-ink-muted">Command outcome</span>
+				<span class="text-muted-foreground">Command outcome</span>
 				<select
 					value={mock.commandOutcome}
 					onchange={(e) => {
@@ -63,7 +64,7 @@
 			</label>
 			<button
 				type="button"
-				class="min-h-11 rounded-base shadow-extruded-sm active:shadow-inset-sm"
+				class={buttonVariants({ variant: 'outline', size: 'sm' })}
 				onclick={() => {
 					resetMockState();
 					location.reload();
@@ -73,7 +74,7 @@
 	{:else}
 		<button
 			type="button"
-			class="min-h-11 rounded-full bg-clay px-4 font-medium shadow-extruded-sm"
+			class={buttonVariants({ variant: 'outline', size: 'sm' })}
 			onclick={() => (open = true)}>Mock</button
 		>
 	{/if}

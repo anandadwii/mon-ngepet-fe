@@ -9,11 +9,14 @@ export function monthGrid(month: string): (string | null)[][] {
 	return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 }
 
-/** Diverging fill on a day's total R; 0 = plain clay. */
+/** Most tint a cell takes: muted text on it still clears 4.5:1 in both themes (tokens.test). */
+export const MAX_TINT = 22;
+
+/** Diverging fill on a day's total R; 0 = the panel itself. */
 export function dayFill(totalR: number, maxAbs: number): string {
-	if (totalR === 0 || maxAbs <= 0) return 'var(--clay)';
-	const p = Math.round(Math.min(1, Math.abs(totalR) / maxAbs) * 60);
-	return `color-mix(in oklab, ${totalR > 0 ? 'var(--teal)' : 'var(--loss-ink)'} ${p}%, var(--clay))`;
+	if (totalR === 0 || maxAbs <= 0) return 'var(--card)';
+	const p = Math.round(Math.min(1, Math.abs(totalR) / maxAbs) * MAX_TINT);
+	return `color-mix(in oklab, ${totalR > 0 ? 'var(--pos)' : 'var(--neg)'} ${p}%, var(--card))`;
 }
 
 export function shiftMonth(month: string, by: number): string {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/ui/Loading.svelte';
 	import { page } from '$app/state';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Brief } from '#lib/api/types.ts';
@@ -38,9 +39,9 @@
 <svelte:head><title>{title} · mon-ngepet</title></svelte:head>
 
 {#snippet score(label: string, v: number | null)}
-	<div class="rounded-base px-4 py-3 shadow-inset-deep">
-		<div class="text-sm font-medium text-ink-muted">{label}</div>
-		<div class="font-display text-lg font-bold">{v === null ? '—' : `${v}/10`}</div>
+	<div class="rounded-lg px-4 py-3 bg-muted">
+		<div class="text-sm font-medium text-muted-foreground">{label}</div>
+		<div class="text-lg font-semibold">{v === null ? '—' : `${v}/10`}</div>
 	</div>
 {/snippet}
 
@@ -51,8 +52,8 @@
 </PageHeader>
 
 {#if error}
-	<p role="alert" class="flex items-start gap-1.5 text-fault-ink">
-		<Icon name="alert" class="mt-0.5 size-4" /><span>{error} <a href="/" class="text-violet-ink underline">Back to Live</a></span>
+	<p role="alert" class="flex items-start gap-1.5 text-fault">
+		<Icon name="alert" class="mt-0.5 size-4" /><span>{error} <a href="/" class="text-primary-ink underline">Back to Live</a></span>
 	</p>
 {:else if brief}
 	<div class="flex flex-col gap-6 md:gap-8">
@@ -60,7 +61,7 @@
 			{#snippet meta()}
 				<Badge tone="accent">{brief!.verdict}</Badge>
 				<Badge tone="neutral">Path {brief!.path}</Badge>
-				<span class="text-sm text-ink-muted">written {fmtWib(brief!.briefed_at, 'datetime')}</span>
+				<span class="text-sm text-muted-foreground">written {fmtWib(brief!.briefed_at, 'datetime')}</span>
 			{/snippet}
 
 			<div class="grid grid-cols-2 gap-4 sm:max-w-md">
@@ -71,9 +72,9 @@
 			{#if leans.length}
 				<section aria-labelledby="leans-title" class="mt-6">
 					<h3 id="leans-title" class="mb-3 text-base">Number leans</h3>
-					<div class="overflow-x-auto rounded-base p-4 shadow-inset-deep">
+					<div class="overflow-x-auto rounded-lg p-4 bg-muted">
 						<table class="w-full text-sm">
-							<thead class="text-left text-xs text-ink-muted">
+							<thead class="text-left text-xs text-muted-foreground">
 								<tr>
 									<th class="pb-2 font-medium">Series</th>
 									<th class="pb-2 font-medium">Lean</th>
@@ -92,14 +93,14 @@
 										<td class="py-1.5 pr-3 whitespace-nowrap">{series}</td>
 										<td class="py-1.5 pr-3 font-medium whitespace-nowrap">{l.label}</td>
 										<td class="py-1.5 text-right whitespace-nowrap">{signed(l.sum, 2)}</td>
-										<td class="py-1.5 pl-3 whitespace-nowrap text-ink-muted">{l.anchors}</td>
+										<td class="py-1.5 pl-3 whitespace-nowrap text-muted-foreground">{l.anchors}</td>
 										<td class="py-1.5 text-right whitespace-nowrap">{l.confidence}/10</td>
 										{#if graded}
 											<td class="py-1.5 text-right whitespace-nowrap">{l.surprise ?? '—'}</td>
 											<td class="py-1.5 text-center">
-												{#if l.hit === true}<span class="text-teal-ink" aria-label="hit">✓</span>
-												{:else if l.hit === false}<span class="text-loss-ink" aria-label="miss">✗</span>
-												{:else}<span class="text-ink-muted" aria-label="no call">—</span>{/if}
+												{#if l.hit === true}<span class="text-pos" aria-label="hit">✓</span>
+												{:else if l.hit === false}<span class="text-neg" aria-label="miss">✗</span>
+												{:else}<span class="text-muted-foreground" aria-label="no call">—</span>{/if}
 											</td>
 										{/if}
 									</tr>
@@ -117,41 +118,41 @@
 			{#snippet meta()}
 				{#if brief!.grade}
 					<Badge tone={GRADE[brief!.grade].tone}>{GRADE[brief!.grade].label}</Badge>
-					{#if brief!.graded_at}<span class="text-sm text-ink-muted">graded {fmtWib(brief!.graded_at, 'datetime')}</span>{/if}
+					{#if brief!.graded_at}<span class="text-sm text-muted-foreground">graded {fmtWib(brief!.graded_at, 'datetime')}</span>{/if}
 				{/if}
 			{/snippet}
 			{#if brief.postmortem_md}
 				{#if brief.reaction}
 					{@const r = brief.reaction}
-					<div class="mb-6 rounded-base p-4 shadow-inset-deep">
-						<p class="text-sm text-ink-muted">
+					<div class="mb-6 rounded-lg p-4 bg-muted">
+						<p class="text-sm text-muted-foreground">
 							XAU reaction, $ from {r.ref ?? '—'}{r.reversed != null ? ` · ${r.reversed ? 'reversed' : 'no reversal'}` : ''}
 						</p>
 						<dl class="mt-2 grid grid-cols-3 gap-x-4 gap-y-2 sm:grid-cols-5">
 							{#each STEPS as [k, label] (k)}
 								<div>
-									<dt class="text-xs text-ink-muted">{label}</dt>
-									<dd class="font-display font-bold">{signed(r[k])}</dd>
+									<dt class="text-xs text-muted-foreground">{label}</dt>
+									<dd class="font-semibold">{signed(r[k])}</dd>
 								</div>
 							{/each}
 						</dl>
 						{#if r.path_a || r.path_b}
 							<dl class="mt-3 grid gap-1 text-sm sm:grid-cols-2">
-								<div><dt class="inline text-ink-muted">Path A:</dt> <dd class="inline">{r.path_a ?? '—'}</dd></div>
-								<div><dt class="inline text-ink-muted">Path B:</dt> <dd class="inline">{r.path_b ?? '—'}</dd></div>
+								<div><dt class="inline text-muted-foreground">Path A:</dt> <dd class="inline">{r.path_a ?? '—'}</dd></div>
+								<div><dt class="inline text-muted-foreground">Path B:</dt> <dd class="inline">{r.path_b ?? '—'}</dd></div>
 							</dl>
 						{/if}
 					</div>
 				{/if}
 				<div class="md">{@html renderMarkdown(brief.postmortem_md)}</div>
 			{:else}
-				<div class="rounded-base p-5 shadow-inset-sm">
+				<div class="rounded-lg border border-dashed p-5">
 					<p class="font-medium">Not graded yet.</p>
-					<p class="mt-1 text-sm text-ink-muted">The post-mortem lands here about an hour after the release.</p>
+					<p class="mt-1 text-sm text-muted-foreground">The post-mortem lands here about an hour after the release.</p>
 				</div>
 			{/if}
 		</Card>
 	</div>
 {:else}
-	<div class="h-64 rounded-container shadow-inset-sm" aria-busy="true"><span class="sr-only">Loading the brief</span></div>
+	<Loading kind="panel" rows={2} label="Loading the brief" />
 {/if}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Select from '#lib/ui/Select.svelte';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import type { EditableKey } from '#lib/api/types.ts';
 	import ExitLadderEditor from './ExitLadderEditor.svelte';
 	import { optionLabel, type ExitValue } from './propose.ts';
@@ -19,7 +21,7 @@
 		[next[i], next[i + by]] = [next[i + by], next[i]];
 		onchange(next);
 	}
-	const btn = 'min-h-11 rounded-base px-3 text-sm shadow-extruded-sm active:shadow-inset-sm disabled:opacity-50';
+	const btn = buttonVariants({ variant: 'outline', size: 'sm' });
 	const d = $derived(descriptor);
 </script>
 
@@ -37,7 +39,7 @@
 			value={typeof value === 'number' ? value : ''}
 			oninput={(e) => onchange(e.currentTarget.value === '' ? null : e.currentTarget.valueAsNumber)}
 		/>
-		<span id="{id}-hint" class="font-normal text-ink-muted">Between {d.lo} and {d.hi}</span>
+		<span id="{id}-hint" class="font-normal text-muted-foreground">Between {d.lo} and {d.hi}</span>
 	</div>
 {:else if d.kind === 'bool'}
 	<label class="flex min-h-11 items-center gap-2 text-sm font-medium">
@@ -45,16 +47,16 @@
 		{label}: {value === true ? 'on' : 'off'}
 	</label>
 {:else if d.kind === 'enum'}
-	<label class="flex flex-col gap-1 text-sm font-medium"
-		>{label}
-		<select
+	<div class="flex flex-col gap-1.5 text-sm font-medium">
+		<label for="{id}-enum">{label}</label>
+		<Select
+			id="{id}-enum"
 			{disabled}
 			value={String((d.options ?? []).findIndex((o) => same(o, value)))}
-			onchange={(e) => onchange((d.options ?? [])[Number(e.currentTarget.value)])}
-		>
-			{#each d.options ?? [] as o, i (i)}<option value={String(i)}>{optionLabel(o)}</option>{/each}
-		</select>
-	</label>
+			onchange={(v) => onchange((d.options ?? [])[Number(v)])}
+			options={(d.options ?? []).map((o, i) => ({ value: String(i), label: optionLabel(o) }))}
+		/>
+	</div>
 {:else if d.kind === 'subset'}
 	<fieldset class="flex flex-wrap gap-3" {disabled}>
 		<legend class="mb-2 text-sm font-medium">{label}</legend>
@@ -75,7 +77,7 @@
 		<legend class="mb-2 text-sm font-medium">{label}</legend>
 		<ol class="flex flex-col gap-2">
 			{#each list as o, i (String(o))}
-				<li class="flex items-center gap-3 rounded-inner px-3 py-1 shadow-inset-sm">
+				<li class="flex items-center gap-3 rounded-md border px-3 py-1">
 					<span class="flex-1">{i + 1}. {optionLabel(o)}</span>
 					<button type="button" class={btn} disabled={i === 0} onclick={() => move(i, -1)} aria-label="Move {optionLabel(o)} up">Move up</button>
 					<button type="button" class={btn} disabled={i === list.length - 1} onclick={() => move(i, 1)} aria-label="Move {optionLabel(o)} down"

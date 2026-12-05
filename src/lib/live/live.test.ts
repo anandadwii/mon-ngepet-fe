@@ -29,7 +29,7 @@ describe('live board', () => {
 		signIn('viewer');
 		render(Page);
 		const b = await pauseButton();
-		expect(b.disabled).toBe(true);
+		expect(b.getAttribute('aria-disabled')).toBe('true');
 		expect(screen.getByText('Requires operator', { selector: '#' + b.getAttribute('aria-describedby') })).toBeTruthy();
 	});
 
@@ -38,7 +38,7 @@ describe('live board', () => {
 		mock.stale = true;
 		render(Page);
 		const b = await pauseButton();
-		expect(b.disabled).toBe(true);
+		expect(b.getAttribute('aria-disabled')).toBe('true');
 		expect(document.getElementById(b.getAttribute('aria-describedby')!)?.textContent).toBe(
 			"Bot not running — commands won't execute"
 		);
@@ -58,7 +58,7 @@ describe('live board', () => {
 		);
 		render(Page);
 		expect(await screen.findByText('No heartbeat yet')).toBeTruthy();
-		expect((await pauseButton()).disabled).toBe(true);
+		expect((await pauseButton()).getAttribute('aria-disabled')).toBe('true');
 	});
 
 	it('rows carry the right action', async () => {
@@ -83,13 +83,13 @@ describe('live board', () => {
 		const { unmount } = render(Page);
 		const owner = (await screen.findAllByRole('button', { name: 'Mute in Telegram' })) as HTMLButtonElement[];
 		expect(owner).toHaveLength(3);
-		expect(owner[0].disabled).toBe(false);
+		expect(owner[0].getAttribute('aria-disabled')).toBeNull();
 		expect(screen.queryByText(/Forward to Telegram/)).toBeNull();
 		unmount();
 		signIn('operator');
 		render(Page);
 		const op = (await screen.findAllByRole('button', { name: 'Mute in Telegram' })) as HTMLButtonElement[];
-		expect(op[0].disabled).toBe(true);
+		expect(op[0].getAttribute('aria-disabled')).toBe('true');
 	});
 
 	it('a muted mode shows Muted and an Unmute button', async () => {

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/ui/Loading.svelte';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Metrics, PerformanceSummary } from '#lib/api/types.ts';
 	import { pct, pips, signedR, tone } from '#lib/format.ts';
@@ -30,11 +31,11 @@
 	});
 
 	const v4 = $derived(scope.source === 'bot-v4');
-	const ink = { pos: 'text-teal-ink', neg: 'text-loss-ink', neutral: 'text-ink', muted: 'text-ink-muted' };
+	const ink = { pos: 'text-pos', neg: 'text-neg', neutral: 'text-foreground', muted: 'text-muted-foreground' };
 	const val = (m: Metrics, x: number | null) => ink[tone(x, m.low_sample)];
-	const plain = (m: Metrics) => (m.low_sample ? 'text-ink-muted' : '');
+	const plain = (m: Metrics) => (m.low_sample ? 'text-muted-foreground' : '');
 	const td = 'flex justify-between gap-3 md:table-cell md:px-3 md:py-2.5 md:text-right md:last:pr-0';
-	const lbl = 'text-ink-muted md:hidden';
+	const lbl = 'text-muted-foreground md:hidden';
 	const heads = $derived([
 		'n', 'Filled', 'Resolved', 'Wins', 'Losses', 'Win rate', 'Total R', 'Expectancy',
 		...(v4 ? ['v3-rule R'] : []), 'Pips'
@@ -60,10 +61,10 @@
 {/snippet}
 
 {#snippet table(title: string, s: PerformanceSummary, first: string, label: (key: string) => string, totals: boolean, testid: string)}
-	<table class="block w-full text-sm md:table">
+	<table class="block w-full text-sm md:table md:border-collapse">
 		<caption class="sr-only">{title}</caption>
 		<thead class="hidden md:table-header-group">
-			<tr class="text-ink-muted">
+			<tr class="text-muted-foreground md:border-b">
 				<th class="px-3 pb-3 pl-0 text-left font-medium">{first}</th>
 				{#each heads as h (h)}<th class="px-3 pb-3 text-right font-medium last:pr-0">{h}</th>{/each}
 			</tr>
@@ -73,15 +74,15 @@
 				<tr
 					data-testid="{testid}-{r.key}"
 					data-low={r.metrics.low_sample}
-					class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-base p-4 shadow-inset-sm md:table-row md:rounded-none md:p-0 md:shadow-none"
+					class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg p-4 border md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:last:border-b-0 md:p-0"
 				>
 					<th scope="row" class="col-span-2 pb-1 text-left font-medium md:table-cell md:px-3 md:py-2.5 md:pl-0">{label(r.key)}</th>
 					{@render cells(r.metrics)}
 				</tr>
 			{/each}
 			{#if totals && s.totals}
-				<tr class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-base p-4 shadow-inset-deep md:table-row md:rounded-none md:p-0 md:shadow-none">
-					<th scope="row" class="col-span-2 pb-1 text-left font-bold md:table-cell md:px-3 md:py-3 md:pl-0"
+				<tr class="grid grid-cols-2 gap-x-6 gap-y-1 rounded-lg p-4 bg-muted md:table-row md:rounded-none md:p-0">
+					<th scope="row" class="col-span-2 pb-1 text-left font-semibold md:table-cell md:px-3 md:py-3 md:pl-0"
 						>Totals · {scope.mode}</th
 					>
 					{@render cells(s.totals)}
@@ -92,9 +93,9 @@
 {/snippet}
 
 {#if error}
-	<p role="alert" class="text-fault-ink">{error}</p>
+	<p role="alert" class="text-fault">{error}</p>
 {:else if data && (data.totals?.n ?? 0) === 0}
-	<p class="text-ink-muted">No signals in this scope yet</p>
+	<p class="text-muted-foreground">No signals in this scope yet</p>
 {:else if data}
 	<div class="flex flex-col gap-6">
 		<div class="flex flex-wrap items-center justify-between gap-4">
@@ -107,16 +108,16 @@
 				]}
 				onchange={(v) => (groupBy = v as 'day' | 'week')}
 			/>
-			<p class="text-sm text-ink-muted">Muted rows have n under {data.min_sample}. Days and weeks in WIB.</p>
+			<p class="text-sm text-muted-foreground">Muted rows have n under {data.min_sample}. Days and weeks in WIB.</p>
 		</div>
 		{@render table('Summary', data, groupBy === 'day' ? 'Day' : 'Week', (k) => k, true, 'summary-row')}
 		{#if data.totals?.review}
 			{@const r = data.totals.review}
 			{@const won = (w: number, of: number) => (of ? `${w}/${of} won (${Math.round((w / of) * 100)}%)` : 'none yet')}
 			<dl class="flex flex-wrap gap-x-8 gap-y-2 text-sm" data-testid="review-counts">
-				<div><dt class="mr-1.5 inline text-ink-muted">Reviewed</dt><dd class="inline font-medium">{r.reviewed}</dd></div>
-				<div><dt class="mr-1.5 inline text-ink-muted">Valid</dt><dd class="inline font-medium">{r.valid} · {won(r.valid_won, r.valid)}</dd></div>
-				<div><dt class="mr-1.5 inline text-ink-muted">Invalid</dt><dd class="inline font-medium">{r.invalid} · {won(r.invalid_won, r.invalid)}</dd></div>
+				<div><dt class="mr-1.5 inline text-muted-foreground">Reviewed</dt><dd class="inline font-medium">{r.reviewed}</dd></div>
+				<div><dt class="mr-1.5 inline text-muted-foreground">Valid</dt><dd class="inline font-medium">{r.valid} · {won(r.valid_won, r.valid)}</dd></div>
+				<div><dt class="mr-1.5 inline text-muted-foreground">Invalid</dt><dd class="inline font-medium">{r.invalid} · {won(r.invalid_won, r.invalid)}</dd></div>
 			</dl>
 		{/if}
 		{#if byConfig && byConfig.rows.length}
@@ -125,5 +126,5 @@
 		{/if}
 	</div>
 {:else}
-	<p class="text-ink-muted">Loading…</p>
+	<Loading kind="table" rows={8} label="Loading summary" />
 {/if}

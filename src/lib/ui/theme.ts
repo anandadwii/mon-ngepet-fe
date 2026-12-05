@@ -16,7 +16,10 @@ export function setThemePref(p: ThemePref): void {
 	} catch {
 		/* storage blocked */
 	}
-	const root = document.documentElement;
-	if (p === 'system') delete root.dataset.theme;
-	else root.dataset.theme = p;
+	const system = typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+	const apply = () => (document.documentElement.dataset.theme = p === 'system' ? (system ? 'dark' : 'light') : p);
+	// crossfade the whole page between themes where supported
+	const calm = typeof matchMedia === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+	if (calm && document.startViewTransition) document.startViewTransition(apply);
+	else apply();
 }

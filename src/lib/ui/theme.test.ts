@@ -15,10 +15,13 @@ describe('theme', () => {
 		expect(getThemePref()).toBe('dark');
 	});
 
-	it('system removes data-theme', () => {
-		setThemePref('dark');
+	it('system resolves to the OS theme', () => {
+		vi.stubGlobal('matchMedia', () => ({ matches: true }));
+		setThemePref('light');
 		setThemePref('system');
-		expect(document.documentElement.dataset.theme).toBeUndefined();
+		expect(document.documentElement.dataset.theme).toBe('dark');
+		expect(localStorage.getItem('theme')).toBe('system');
+		vi.unstubAllGlobals();
 		expect(getThemePref()).toBe('system');
 	});
 

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { api, unwrap } from '#lib/api/client.ts';
+	import DatePicker from '#lib/ui/DatePicker.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import type { SignalFilters } from './filters.ts';
 
 	let { value, onchange }: { value: SignalFilters; onchange: (f: SignalFilters) => void } = $props();
@@ -35,7 +37,10 @@
 		onchange(next);
 	}
 
-	const field = 'flex flex-col gap-1 text-sm font-medium';
+	const field = 'flex min-w-0 flex-col gap-1.5 text-sm font-medium';
+	const MODES = ['safe', 'moderate', 'aggressive'];
+	const STATUSES = ['open', 'pending', 'triggered', 'closed', 'cancelled'];
+	const OUTCOMES = ['tp1', 'tp2', 'tp3', 'tp4', 'partial', 'win', 'breakeven', 'loss'];
 	const id = $props.id();
 </script>
 
@@ -61,104 +66,112 @@
 				/>
 				Shadow rows only
 			</label>
-			{#if v3}<span class="text-xs text-ink-muted">v4 only</span>{/if}
+			{#if v3}<span class="text-xs text-muted-foreground">v4 only</span>{/if}
 		</div>
 	</div>
 	<div class="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5">
-		<label class={field}
-			>Mode
-			<select value={value.mode ?? ''} onchange={(e) => set('mode', e.currentTarget.value as SignalFilters['mode'])}>
-				<option value="">Any mode</option>
-				<option value="safe">safe</option>
-				<option value="moderate">moderate</option>
-				<option value="aggressive">aggressive</option>
-			</select>
-		</label>
-		<label class={field}
-			>Config
-			<select
-				value={value.config_id ?? ''}
-				onchange={(e) => set('config_id', e.currentTarget.value ? Number(e.currentTarget.value) : '')}
-			>
-				<option value="">Any config</option>
-				{#each configIds as c (c)}<option value={c}>#{c}</option>{/each}
-			</select>
-		</label>
+		<div class={field}>
+			<label for="{id}-mode">Mode</label>
+			<Select
+				id="{id}-mode"
+				value={value.mode ?? ''}
+				onchange={(v) => set('mode', v as SignalFilters['mode'])}
+				options={[{ value: '', label: 'Any mode' }, ...MODES.map((m) => ({ value: m, label: m }))]}
+			/>
+		</div>
+		<div class={field}>
+			<label for="{id}-cfg">Config</label>
+			<Select
+				id="{id}-cfg"
+				value={String(value.config_id ?? '')}
+				onchange={(v) => set('config_id', v ? Number(v) : '')}
+				options={[{ value: '', label: 'Any config' }, ...configIds.map((c) => ({ value: String(c), label: `#${c}` }))]}
+			/>
+		</div>
 		<div class={field}>
 			<label for="{id}-engine">Engine</label>
-			<select
+			<Select
 				id="{id}-engine"
 				disabled={v3}
-				aria-describedby={v3 ? `${id}-engine-r` : undefined}
+				describedby={v3 ? `${id}-engine-r` : undefined}
 				value={value.engine ?? ''}
-				onchange={(e) => set('engine', e.currentTarget.value as SignalFilters['engine'])}
-			>
-				<option value="">Any engine</option>
-				<option value="smc">smc</option>
-				<option value="structure">structure</option>
-				<option value="fib">fib</option>
-			</select>
-			{#if v3}<span id="{id}-engine-r" class="text-xs font-normal text-ink-muted">v4 only</span>{/if}
+				onchange={(v) => set('engine', v as SignalFilters['engine'])}
+				options={[
+					{ value: '', label: 'Any engine' },
+					{ value: 'smc', label: 'smc' },
+					{ value: 'structure', label: 'structure' },
+					{ value: 'fib', label: 'fib' }
+				]}
+			/>
+			{#if v3}<span id="{id}-engine-r" class="text-xs font-normal text-muted-foreground">v4 only</span>{/if}
 		</div>
 		<div class={field}>
 			<label for="{id}-review">Review</label>
-			<select
+			<Select
 				id="{id}-review"
 				disabled={v3}
 				value={value.review ?? ''}
-				onchange={(e) => set('review', e.currentTarget.value as SignalFilters['review'])}
-			>
-				<option value="">Any review</option>
-				<option value="valid">valid</option>
-				<option value="invalid">invalid</option>
-				<option value="none">not reviewed</option>
-			</select>
+				onchange={(v) => set('review', v as SignalFilters['review'])}
+				options={[
+					{ value: '', label: 'Any review' },
+					{ value: 'valid', label: 'valid' },
+					{ value: 'invalid', label: 'invalid' },
+					{ value: 'none', label: 'not reviewed' }
+				]}
+			/>
 		</div>
 		<div class={field}>
 			<label for="{id}-d1">D1 bias</label>
-			<select
+			<Select
 				id="{id}-d1"
 				disabled={v3}
 				value={value.d1_bias ?? ''}
-				onchange={(e) => set('d1_bias', e.currentTarget.value as SignalFilters['d1_bias'])}
-			>
-				<option value="">Any D1 bias</option>
-				<option value="with">with D1</option>
-				<option value="against">against D1</option>
-			</select>
+				onchange={(v) => set('d1_bias', v as SignalFilters['d1_bias'])}
+				options={[
+					{ value: '', label: 'Any D1 bias' },
+					{ value: 'with', label: 'with D1' },
+					{ value: 'against', label: 'against D1' }
+				]}
+			/>
 		</div>
-		<label class={field}
-			>Status
-			<select value={value.status ?? ''} onchange={(e) => set('status', e.currentTarget.value as SignalFilters['status'])}>
-				<option value="">Any status</option>
-				{#each ['open', 'pending', 'triggered', 'closed', 'cancelled'] as s (s)}<option value={s}>{s}</option>{/each}
-			</select>
-		</label>
-		<label class={field}
-			>Outcome
-			<select value={value.outcome ?? ''} onchange={(e) => set('outcome', e.currentTarget.value as SignalFilters['outcome'])}>
-				<option value="">Any outcome</option>
-				{#each ['tp1', 'tp2', 'tp3', 'tp4', 'partial', 'win', 'breakeven', 'loss'] as o (o)}<option value={o}>{o}</option>{/each}
-			</select>
-		</label>
-		<label class={field}
-			>Direction
-			<select
+		<div class={field}>
+			<label for="{id}-status">Status</label>
+			<Select
+				id="{id}-status"
+				value={value.status ?? ''}
+				onchange={(v) => set('status', v as SignalFilters['status'])}
+				options={[{ value: '', label: 'Any status' }, ...STATUSES.map((x) => ({ value: x, label: x }))]}
+			/>
+		</div>
+		<div class={field}>
+			<label for="{id}-outcome">Outcome</label>
+			<Select
+				id="{id}-outcome"
+				value={value.outcome ?? ''}
+				onchange={(v) => set('outcome', v as SignalFilters['outcome'])}
+				options={[{ value: '', label: 'Any outcome' }, ...OUTCOMES.map((x) => ({ value: x, label: x }))]}
+			/>
+		</div>
+		<div class={field}>
+			<label for="{id}-dir">Direction</label>
+			<Select
+				id="{id}-dir"
 				value={value.direction ?? ''}
-				onchange={(e) => set('direction', e.currentTarget.value as SignalFilters['direction'])}
-			>
-				<option value="">Both</option>
-				<option value="long">Long</option>
-				<option value="short">Short</option>
-			</select>
-		</label>
-		<label class={field}
-			>From (WIB)
-			<input type="date" value={value.from ?? ''} onchange={(e) => set('from', e.currentTarget.value)} />
-		</label>
-		<label class={field}
-			>To (WIB)
-			<input type="date" value={value.to ?? ''} onchange={(e) => set('to', e.currentTarget.value)} />
-		</label>
+				onchange={(v) => set('direction', v as SignalFilters['direction'])}
+				options={[
+					{ value: '', label: 'Both' },
+					{ value: 'long', label: 'Long' },
+					{ value: 'short', label: 'Short' }
+				]}
+			/>
+		</div>
+		<div class={field}>
+			<label for="{id}-from">From (WIB)</label>
+			<DatePicker id="{id}-from" label="From" value={value.from ?? ''} onchange={(v) => set('from', v)} />
+		</div>
+		<div class={field}>
+			<label for="{id}-to">To (WIB)</label>
+			<DatePicker id="{id}-to" label="To" value={value.to ?? ''} onchange={(v) => set('to', v)} />
+		</div>
 	</div>
 </div>

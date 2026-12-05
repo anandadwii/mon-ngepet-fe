@@ -39,7 +39,7 @@ describe('configs page', () => {
 	it('operator sees Activate disabled for owner', async () => {
 		view('operator');
 		const b = await screen.findByRole('button', { name: 'Activate' });
-		expect((b as HTMLButtonElement).disabled).toBe(true);
+		expect((b as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
 		expect(reasonOf(b)).toBe('Requires owner');
 	});
 	it('stale bot disables Activate for the owner', async () => {
@@ -47,7 +47,7 @@ describe('configs page', () => {
 		view('owner');
 		const b = await screen.findByRole('button', { name: 'Activate' });
 		await new Promise((r) => setTimeout(r, 50));
-		expect((b as HTMLButtonElement).disabled).toBe(true);
+		expect((b as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
 		expect(reasonOf(b)).toBe("Bot not running — commands won't execute");
 	});
 });

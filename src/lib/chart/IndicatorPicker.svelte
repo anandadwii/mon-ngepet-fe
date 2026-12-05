@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { Vela } from '@luxalgo/vela';
+	import * as Dialog from '#lib/components/ui/dialog/index.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import { matchIndicator, SKIP_TYPES } from './indicators.ts';
 
 	let { chart }: { chart: Vela | null } = $props();
 
-	let dialog: HTMLDialogElement;
-	let input = $state<HTMLInputElement>();
+	let isOpen = $state(false);
 	let filter = $state('');
 	let all = $state<{ type: string; title: string }[]>([]);
 
@@ -20,54 +20,45 @@
 			.map(({ type, title }) => ({ type, title }))
 			.sort((a, b) => a.title.localeCompare(b.title));
 		filter = '';
-		dialog.showModal();
-		input?.focus();
+		isOpen = true;
 	}
 
 	function pick(type: string) {
 		chart?.addNativeIndicator(type);
-		dialog.close();
+		isOpen = false;
 	}
 </script>
 
 <Button disabledReason={chart ? null : 'Chart loading'} onclick={open}>Indicators</Button>
 
-<dialog
-	bind:this={dialog}
-	aria-label="Add indicator"
-	class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-container bg-clay p-6 text-ink shadow-extruded backdrop:bg-black/30"
->
-	<div class="mb-4 flex items-center justify-between gap-4">
-		<h2 class="text-lg">Indicators</h2>
-		<button
-			type="button"
-			class="min-h-11 rounded-base px-4 text-sm shadow-extruded-sm active:shadow-inset-sm"
-			onclick={() => dialog.close()}>Close</button
-		>
-	</div>
-	<input
-		bind:this={input}
-		bind:value={filter}
-		type="search"
-		placeholder="Search, e.g. RSI"
-		aria-label="Search indicators"
-		class="mb-4 min-h-12 w-full rounded-base bg-clay px-4 shadow-inset placeholder:text-ink-muted"
-		onkeydown={(e) => {
-			if (e.key === 'Enter' && shown.length) pick(shown[0].type);
-		}}
-	/>
-	<ul class="flex max-h-[min(24rem,60vh)] flex-col gap-1 overflow-y-auto rounded-base p-2 shadow-inset-deep">
-		{#each shown as i (i.type)}
-			<li>
-				<button
-					type="button"
-					class="min-h-11 w-full rounded-base px-3 text-left text-sm hover:shadow-extruded-sm active:shadow-inset-sm"
-					onclick={() => pick(i.type)}>{i.title}</button
-				>
-			</li>
-		{:else}
-			<li class="px-3 py-3 text-sm text-ink-muted">No indicator matches "{filter}".</li>
-		{/each}
-	</ul>
-	<p class="mt-3 text-xs text-ink-muted">Settings and removal live on each indicator's row on the chart.</p>
-</dialog>
+<Dialog.Root bind:open={isOpen}>
+	<Dialog.Content class="sm:max-w-md">
+		<Dialog.Header>
+			<Dialog.Title class="text-base font-semibold">Indicators</Dialog.Title>
+		</Dialog.Header>
+		<input
+			bind:value={filter}
+			type="search"
+			placeholder="Search, e.g. RSI"
+			aria-label="Search indicators"
+			class="w-full"
+			onkeydown={(e) => {
+				if (e.key === 'Enter' && shown.length) pick(shown[0].type);
+			}}
+		/>
+		<ul class="-mx-2 flex max-h-[min(24rem,60vh)] flex-col overflow-y-auto">
+			{#each shown as i (i.type)}
+				<li>
+					<button
+						type="button"
+						class="press flex h-9 w-full items-center rounded-md px-2 text-left text-sm hover:bg-muted pointer-coarse:h-11"
+						onclick={() => pick(i.type)}>{i.title}</button
+					>
+				</li>
+			{:else}
+				<li class="px-2 py-3 text-sm text-muted-foreground">No indicator matches "{filter}".</li>
+			{/each}
+		</ul>
+		<p class="text-xs text-muted-foreground">Settings and removal live on each indicator's row on the chart.</p>
+	</Dialog.Content>
+</Dialog.Root>

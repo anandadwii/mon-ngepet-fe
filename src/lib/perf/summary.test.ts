@@ -46,9 +46,9 @@ describe('performance summary', () => {
 		const rows = await screen.findAllByTestId(/^summary-row-/);
 		const low = rows.find((r) => r.dataset.low === 'true')!;
 		const totalR = low.querySelector('[data-col="total_r"]')!;
-		expect(totalR.classList.contains('text-ink-muted')).toBe(true);
-		expect(totalR.classList.contains('text-teal-ink')).toBe(false);
-		expect(totalR.classList.contains('text-loss-ink')).toBe(false);
+		expect(totalR.classList.contains('text-muted-foreground')).toBe(true);
+		expect(totalR.classList.contains('text-pos')).toBe(false);
+		expect(totalR.classList.contains('text-neg')).toBe(false);
 		for (const r of rows) expect(r.querySelector('[data-col="n"]')?.textContent?.trim()).toMatch(/^\d+$/);
 	});
 

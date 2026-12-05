@@ -7,6 +7,7 @@
 
 <Segmented
 	nowrap
+	stretch
 	label="Theme"
 	value={pref}
 	options={[

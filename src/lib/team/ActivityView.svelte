@@ -70,55 +70,55 @@
 <Card title={tab === 'commands' ? 'Commands' : 'Audit log'}>
 	{#snippet meta()}
 		{#if tab === 'commands'}
-			<span class="text-sm text-ink-muted">Web commands only; Telegram commands are not journaled here.</span>
+			<span class="text-sm text-muted-foreground">Web commands only; Telegram commands are not journaled here.</span>
 		{/if}
 	{/snippet}
 	{#if error}
-		<p role="alert" class="text-fault-ink">{error}</p>
+		<p role="alert" class="text-fault">{error}</p>
 	{:else if tab === 'commands'}
 		<ul class="flex flex-col gap-3">
 			{#each commands as c (c.id)}
-				<li class="flex flex-col gap-1.5 rounded-base p-4 text-sm shadow-inset-sm md:px-5">
+				<li class="flex flex-col gap-1.5 rounded-lg border p-4 text-sm md:px-5">
 					<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="font-medium">#{c.id} {c.type}</span>
 							<Badge tone={statusTone[c.status]}>{c.status}</Badge>
-							<span class="text-ink-muted">by {c.requested_by_name}</span>
+							<span class="text-muted-foreground">by {c.requested_by_name}</span>
 						</div>
-						<span class="text-xs text-ink-muted"
+						<span class="text-xs text-muted-foreground"
 							>{fmtWib(c.created_at, 'datetime')}{c.finished_at ? ` → ${fmtWib(c.finished_at, 'time')}` : ''}</span
 						>
 					</div>
-					<span class="font-mono text-xs break-all text-ink-muted">{args(c.args)}</span>
+					<span class="font-mono text-xs break-all text-muted-foreground">{args(c.args)}</span>
 					{#if c.result?.message}
-						<p class={c.status === 'failed' || c.status === 'expired' ? 'text-fault-ink' : ''}>{c.result.message}</p>
+						<p class={c.status === 'failed' || c.status === 'expired' ? 'text-fault' : ''}>{c.result.message}</p>
 					{/if}
 				</li>
 			{:else}
-				<li class="rounded-base p-5 text-ink-muted shadow-inset-sm">No commands yet.</li>
+				<li class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No commands yet.</li>
 			{/each}
 		</ul>
 	{:else}
 		<ul class="flex flex-col gap-3">
 			{#each audit as a (a.id)}
-				<li class="flex flex-col gap-1 rounded-base p-4 text-sm shadow-inset-sm md:px-5">
+				<li class="flex flex-col gap-1 rounded-lg border p-4 text-sm md:px-5">
 					<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="font-medium">{a.display_name ?? (a.telegram_id ? `#${a.telegram_id}` : 'unknown')}</span>
 							<span>{a.action}</span>
-							{#if a.target}<span class="text-ink-muted">{a.target}</span>{/if}
+							{#if a.target}<span class="text-muted-foreground">{a.target}</span>{/if}
 						</div>
-						<span class="text-xs text-ink-muted">{fmtWib(a.at, 'datetime')}</span>
+						<span class="text-xs text-muted-foreground">{fmtWib(a.at, 'datetime')}</span>
 					</div>
 					{#if a.payload}
 						<details>
 							<summary class="min-h-11 cursor-pointer py-2 text-xs font-medium">Payload</summary>
-							<pre class="overflow-x-auto rounded-inner p-3 text-xs shadow-inset-sm">{JSON.stringify(a.payload, null, 2)}</pre>
+							<pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs">{JSON.stringify(a.payload, null, 2)}</pre>
 						</details>
 					{/if}
 				</li>
 			{:else}
-				<li class="rounded-base p-5 text-ink-muted shadow-inset-sm">No audit entries yet.</li>
+				<li class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No audit entries yet.</li>
 			{/each}
 		</ul>
 	{/if}

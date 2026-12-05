@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/ui/Loading.svelte';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { ConfigList, Role, Status } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
@@ -62,11 +63,11 @@
 
 <div class="flex flex-col gap-6 md:gap-8">
 	{#if version === 'v3'}
-		<p class="rounded-base px-5 py-4 text-sm shadow-inset-sm">v3 is frozen — read-only</p>
+		<p class="rounded-lg bg-muted px-4 py-3 text-sm">v3 is frozen — read-only</p>
 	{/if}
 
 	{#if error}
-		<p role="alert" class="text-fault-ink">{error}</p>
+		<p role="alert" class="text-fault">{error}</p>
 	{:else if list && list.version === version}
 		{#each list.modes as g (g.mode)}
 			<Card title="{version} · {g.mode}">
@@ -81,14 +82,14 @@
 					{#if g.active}
 						<ConfigCard config={g.active} />
 					{:else}
-						<p class="text-ink-muted">No active config.</p>
+						<p class="text-muted-foreground">No active config.</p>
 					{/if}
 
 					{#if version === 'v4' && proposing === g.mode}
-						<section class="flex flex-col gap-4 rounded-base p-5 shadow-inset-deep">
+						<section class="flex flex-col gap-4 rounded-lg p-5 bg-muted">
 							<div class="flex items-center justify-between gap-4">
 								<h3 class="text-base">Propose a change · {g.mode}</h3>
-								<button type="button" class="-mr-3 min-h-11 rounded-inner px-3 text-sm font-medium hover:text-violet-ink" onclick={() => (proposing = null)}>Close</button>
+								<button type="button" class="-mr-3 min-h-11 rounded-md px-3 text-sm font-medium hover:text-primary-ink" onclick={() => (proposing = null)}>Close</button>
 							</div>
 							<ProposeForm group={g} {role} botDown={down} ondone={() => load(version)} />
 						</section>
@@ -142,6 +143,6 @@
 			</Card>
 		{/each}
 	{:else}
-		<p class="text-ink-muted">Loading…</p>
+		<Loading kind="panel" rows={3} label="Loading configs" />
 	{/if}
 </div>

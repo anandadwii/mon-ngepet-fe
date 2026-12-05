@@ -11,7 +11,7 @@
 
 <Card title="Bias">
 	{#snippet meta()}
-		<span class="text-sm font-medium text-ink-muted">
+		<span class="text-sm font-medium text-muted-foreground">
 			{#if v.dim}
 				{v.asOf ? `as of ${fmtWib(v.asOf, 'time')} WIB · not updating` : 'no bias yet'}
 			{:else}

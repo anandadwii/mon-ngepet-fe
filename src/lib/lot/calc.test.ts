@@ -36,6 +36,22 @@ describe('lotSize', () => {
 	});
 });
 
+describe('leverage', () => {
+	it('margin for a lot that fits: 0.02 lot at 4000, 1:100', () => {
+		const r = lotSize({ balance: 1000, riskPct: 1, slPips: 50, contractSize: 100, leverage: 100, price: 4000 });
+		expect(r).toMatchObject({ lot: 0.02, margin: { perLot: 4000, used: 80, usedPct: 8, maxLot: 0.25, capped: false } });
+	});
+	it('caps the lot when margin runs out, and risk follows the cap', () => {
+		// risk wants 2.00 lots (1000 × 10% / 5 pips / $10); 1:50 at 4000 only covers 0.12
+		const r = lotSize({ balance: 1000, riskPct: 10, slPips: 5, contractSize: 100, leverage: 50, price: 4000 });
+		expect(r).toMatchObject({ lot: 0.12, riskUsd: 6, margin: { riskLot: 2, maxLot: 0.12, capped: true, used: 960 } });
+	});
+	it('no leverage or price: no margin block', () => {
+		const r = lotSize({ balance: 1000, riskPct: 1, slPips: 50, contractSize: 100, leverage: 100 });
+		expect('margin' in r).toBe(false);
+	});
+});
+
 describe('levels', () => {
 	it('slPipsFrom', () => expect(slPipsFrom(4096, 4101)).toBe(50));
 	it('rMultiples', () => expect(rMultiples(4096, 4101, [4091, 4086, null, null])).toEqual([1, 2, null, null]));

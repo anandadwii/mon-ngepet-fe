@@ -6,7 +6,7 @@
 </script>
 
 {#if diff.length === 0}
-	<p class="text-sm text-ink-muted">No changes from the parent.</p>
+	<p class="text-sm text-muted-foreground">No changes from the parent.</p>
 {:else}
 	<ul class="flex flex-col gap-1 font-mono text-sm">
 		{#each diff as d (d.path)}

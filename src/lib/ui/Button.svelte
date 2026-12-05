@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 
 	let {
 		variant = 'secondary',
@@ -21,20 +22,22 @@
 	const disabled = $derived(disabledReason != null);
 </script>
 
-<span class="{full ? 'flex w-full' : 'inline-flex'} flex-col gap-1">
-	<button
+<!-- aria-disabled, not disabled: the button stays focusable so the reason is announced -->
+<span class="{full ? 'flex w-full' : 'inline-flex'} flex-col gap-1.5">
+	<Button
 		{type}
-		{disabled}
-		onclick={disabled ? undefined : onclick}
+		variant={variant === 'primary' ? 'default' : 'outline'}
+		aria-disabled={disabled || undefined}
 		aria-describedby={disabled ? `${id}-reason` : undefined}
-		class="min-h-12 rounded-base px-5 font-medium transition-[box-shadow,transform] duration-300 ease-out
-			{disabled
-			? 'cursor-not-allowed bg-clay text-ink-muted shadow-inset-sm'
-			: `${variant === 'primary' ? 'bg-primary text-white' : 'bg-clay text-ink'} shadow-extruded hover:-translate-y-px hover:shadow-extruded-hover active:translate-y-0.5 active:shadow-inset-sm`}"
+		class="{full ? 'w-full' : ''} aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:shadow-none"
+		onclick={(e: MouseEvent) => {
+			if (disabled) e.preventDefault();
+			else onclick?.(e);
+		}}
 	>
 		{@render children()}
-	</button>
+	</Button>
 	{#if disabled}
-		<span id="{id}-reason" class="text-xs text-ink-muted">{disabledReason}</span>
+		<span id="{id}-reason" class="text-xs text-muted-foreground">{disabledReason}</span>
 	{/if}
 </span>

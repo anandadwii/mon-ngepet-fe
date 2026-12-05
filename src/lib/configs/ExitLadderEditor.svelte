@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Select from '#lib/ui/Select.svelte';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import type { ExitValue } from './propose.ts';
 
 	let { value, onchange, disabled = false }: { value: ExitValue; onchange: (v: ExitValue) => void; disabled?: boolean } =
@@ -11,7 +13,8 @@
 	function setTp(i: number, k: 'r' | 'pct', v: number) {
 		onchange({ ...value, tps: tps.map((t, j) => (j === i ? { ...t, [k]: v } : t)) });
 	}
-	const btn = 'min-h-11 rounded-base px-3 text-sm shadow-extruded-sm active:shadow-inset-sm disabled:opacity-50';
+	const btn = buttonVariants({ variant: 'outline', size: 'sm' });
+	const uid = $props.id();
 </script>
 
 <fieldset class="flex flex-col gap-3" {disabled}>
@@ -26,7 +29,7 @@
 				>Close %
 				<input type="number" step="1" min="0" max="100" class="w-24" value={t.pct} oninput={(e) => setTp(i, 'pct', e.currentTarget.valueAsNumber)} />
 			</label>
-			<button type="button" class={btn} disabled={tps.length <= 1} onclick={() => onchange({ ...value, tps: tps.filter((_, j) => j !== i) })}
+			<button type="button" class={btn} aria-label="Remove TP{i + 1}" disabled={tps.length <= 1} onclick={() => onchange({ ...value, tps: tps.filter((_, j) => j !== i) })}
 				>Remove</button
 			>
 		</div>
@@ -39,12 +42,16 @@
 	{#if steps.length}
 		<div class="flex flex-wrap gap-3">
 			{#each steps as st, i (i)}
-				<label class="flex flex-col gap-1 text-sm"
-					>Stop after TP{i + 1}
-					<select value={st} onchange={(e) => onchange({ ...value, stopSteps: steps.map((x, j) => (j === i ? e.currentTarget.value : x)) })}>
-						{#each stepOptions as o (o)}<option value={o}>{o}</option>{/each}
-					</select>
-				</label>
+				<div class="flex w-36 flex-col gap-1.5 text-sm">
+					<label for="{uid}-stop-{i}">Stop after TP{i + 1}</label>
+					<Select
+						id="{uid}-stop-{i}"
+						{disabled}
+						value={st}
+						onchange={(v) => onchange({ ...value, stopSteps: steps.map((x, j) => (j === i ? v : x)) })}
+						options={stepOptions.map((o) => ({ value: o, label: o }))}
+					/>
+				</div>
 			{/each}
 		</div>
 	{/if}

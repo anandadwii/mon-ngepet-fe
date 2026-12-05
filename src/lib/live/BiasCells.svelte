@@ -7,14 +7,14 @@
 	const WORD = { up: 'up', dn: 'down' } as const;
 </script>
 
-<ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+<ul class="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
 	{#each TFS as tf (tf)}
 		{@const b = bias?.[tf] ?? null}
-		<li class="flex min-h-12 items-center justify-between gap-2 rounded-base px-4 shadow-inset-sm">
+		<li class="flex min-h-12 items-center justify-between gap-2 rounded-lg border px-4">
 			<span class="sr-only">{tf} {b ? WORD[b] : 'neutral'}</span>
-			<span class="text-sm font-medium text-ink-muted" aria-hidden="true">{tf}</span>
+			<span class="text-sm font-medium text-muted-foreground" aria-hidden="true">{tf}</span>
 			<span
-				class="flex items-center gap-1 text-sm font-medium {b === 'up' ? 'text-teal-ink' : b === 'dn' ? 'text-loss-ink' : 'text-ink-muted'}"
+				class="flex items-center gap-1 text-sm font-medium {b === 'up' ? 'text-pos' : b === 'dn' ? 'text-neg' : 'text-muted-foreground'}"
 				aria-hidden="true"
 			>
 				{#if b}<Icon name={b === 'up' ? 'up' : 'down'} />{b === 'up' ? 'Up' : 'Down'}{:else}Neutral{/if}

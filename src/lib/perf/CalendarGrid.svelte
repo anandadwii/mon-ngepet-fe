@@ -1,4 +1,7 @@
 <script lang="ts">
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Calendar } from '#lib/api/types.ts';
 	import { signedR, todayWib } from '#lib/format.ts';
@@ -30,19 +33,19 @@
 	);
 	const href = (d: string) =>
 		`/signals?${new URLSearchParams({ source: scope.source, mode: scope.mode, from: d, to: d, ...(scope.shadow ? { shadow: 'true' } : {}) })}`;
-	const nav = 'min-h-11 min-w-11 rounded-base px-3 shadow-extruded-sm active:shadow-inset-sm';
+	const nav = buttonVariants({ variant: 'outline', size: 'icon' });
 </script>
 
 <div class="flex flex-col gap-4">
 	<div class="flex items-center justify-between gap-4">
-		<button type="button" class={nav} onclick={() => (month = shiftMonth(month, -1))} aria-label="Previous month">‹</button>
+		<button type="button" class={nav} onclick={() => (month = shiftMonth(month, -1))} aria-label="Previous month"><ChevronLeft class="size-4" aria-hidden="true" /></button>
 		<h3 class="text-lg">{label}</h3>
-		<button type="button" class={nav} onclick={() => (month = shiftMonth(month, 1))} aria-label="Next month">›</button>
+		<button type="button" class={nav} onclick={() => (month = shiftMonth(month, 1))} aria-label="Next month"><ChevronRight class="size-4" aria-hidden="true" /></button>
 	</div>
 	{#if error}
-		<p role="alert" class="text-fault-ink">{error}</p>
+		<p role="alert" class="text-fault">{error}</p>
 	{:else}
-		<div class="grid grid-cols-7 gap-1 text-center text-xs text-ink-muted md:gap-2">
+		<div class="grid grid-cols-7 gap-1 text-center text-xs text-muted-foreground md:gap-2">
 			{#each ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as d (d)}<div>{d}</div>{/each}
 		</div>
 		<div class="grid gap-1 md:gap-2">
@@ -55,14 +58,14 @@
 								href={href(d)}
 								data-testid="day-{d}"
 								style:background={dayFill(c.total_r, maxAbs)}
-								class="flex min-h-16 flex-col justify-between rounded-inner p-1.5 text-xs shadow-extruded-sm md:min-h-20 md:p-2 md:text-sm"
+								class="press flex min-h-16 flex-col justify-between rounded-md border p-1.5 text-xs transition-colors hover:border-ring md:min-h-20 md:p-2 md:text-sm"
 							>
 								<span class="text-left">{Number(d.slice(8))}</span>
 								<span class="font-medium">{signedR(c.total_r)}</span>
-								<span class="text-ink-muted">n={c.n}</span>
+								<span class="text-muted-foreground">n={c.n}</span>
 							</a>
 						{:else}
-							<div class="min-h-16 rounded-inner p-1.5 text-left text-xs text-ink-muted md:min-h-20 md:p-2">
+							<div class="min-h-16 rounded-md p-1.5 text-left text-xs text-muted-foreground md:min-h-20 md:p-2">
 								{d ? Number(d.slice(8)) : ''}
 							</div>
 						{/if}
@@ -70,6 +73,6 @@
 				</div>
 			{/each}
 		</div>
-		<p class="text-sm text-ink-muted">Colour follows the day's total R. Days by issue time in WIB.</p>
+		<p class="text-sm text-muted-foreground">Colour follows the day's total R. Days by issue time in WIB.</p>
 	{/if}
 </div>

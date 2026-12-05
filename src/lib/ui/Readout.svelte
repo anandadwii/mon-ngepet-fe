@@ -14,14 +14,14 @@
 	} = $props();
 
 	const ink = $derived(
-		lowSample ? 'text-ink-muted' : tone === 'pos' ? 'text-teal-ink' : tone === 'neg' ? 'text-loss-ink' : 'text-ink'
+		lowSample ? 'text-muted-foreground' : tone === 'pos' ? 'text-pos' : tone === 'neg' ? 'text-neg' : 'text-foreground'
 	);
 </script>
 
-<div class="rounded-base shadow-inset-deep px-4 py-3">
-	<div class="text-sm font-medium text-ink-muted">{label}</div>
-	<div class="flex items-baseline gap-2">
-		<span class="font-display text-lg font-bold {ink}">{value}</span>
-		<span class="text-xs font-medium text-ink-muted">n={n}</span>
+<div class="rounded-lg bg-muted px-4 py-3">
+	<div class="text-xs font-medium text-muted-foreground">{label}</div>
+	<div class="mt-1 flex items-baseline gap-2">
+		<span class="text-lg font-semibold tracking-tight {ink}">{value}</span>
+		<span class="text-xs text-muted-foreground">n={n}</span>
 	</div>
 </div>

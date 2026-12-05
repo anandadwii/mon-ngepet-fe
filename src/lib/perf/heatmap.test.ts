@@ -43,7 +43,7 @@ describe('Heatmap', () => {
 		const cells = await screen.findAllByTestId(/^cell-/);
 		const low = cells.find((c) => c.dataset.low === 'true')!;
 		expect(low.textContent).toMatch(/n=\d+/);
-		expect(low.querySelector('[data-v]')!.classList.contains('text-ink-muted')).toBe(true);
+		expect(low.querySelector('[data-v]')!.classList.contains('text-muted-foreground')).toBe(true);
 		expect(low.style.background).toBe('');
 	});
 });

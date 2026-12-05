@@ -5,15 +5,15 @@
 		children
 	}: { tone: 'neutral' | 'pos' | 'neg' | 'fault' | 'accent'; children: Snippet } = $props();
 
-	const ink = {
-		neutral: 'text-ink-muted',
-		pos: 'text-teal-ink',
-		neg: 'text-loss-ink',
-		fault: 'text-fault-ink',
-		accent: 'text-violet-ink'
+	const look = {
+		neutral: 'bg-muted text-muted-foreground',
+		pos: 'bg-pos/10 text-pos',
+		neg: 'bg-neg/10 text-neg',
+		fault: 'bg-fault/12 text-fault',
+		accent: 'bg-accent text-accent-foreground'
 	};
 </script>
 
-<span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium shadow-inset-sm {ink[tone]}">
+<span class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium {look[tone]}">
 	{@render children()}
 </span>

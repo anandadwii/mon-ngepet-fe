@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Loading from '#lib/ui/Loading.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Breakdown, BreakdownCell, BreakdownDim } from '#lib/api/types.ts';
 	import { pct, signedR } from '#lib/format.ts';
@@ -46,24 +48,25 @@
 			? 0.5
 			: Math.max(0, ...(data?.cells ?? []).filter((c) => !c.low_sample).map((c) => Math.abs(centred(c))))
 	);
-	const field = 'flex flex-col gap-1 text-sm font-medium';
+	const field = 'flex flex-col gap-1.5 text-sm font-medium';
+	const hid = $props.id();
 </script>
 
 <div class="flex flex-col gap-5">
 	<div class="flex flex-wrap items-end gap-4">
-		<label class={field}
-			>Rows
-			<select bind:value={dim}>
-				{#each opts as d (d)}<option value={d}>{DIM_LABEL[d]}</option>{/each}
-			</select>
-		</label>
-		<label class={field}
-			>Columns
-			<select bind:value={dim2}>
-				<option value="">None</option>
-				{#each opts.filter((d) => d !== dim) as d (d)}<option value={d}>{DIM_LABEL[d]}</option>{/each}
-			</select>
-		</label>
+		<div class="{field} w-44">
+			<label for="{hid}-rows">Rows</label>
+			<Select id="{hid}-rows" value={dim} onchange={(v) => (dim = v as typeof dim)} options={opts.map((d) => ({ value: d, label: DIM_LABEL[d] }))} />
+		</div>
+		<div class="{field} w-44">
+			<label for="{hid}-cols">Columns</label>
+			<Select
+				id="{hid}-cols"
+				value={dim2}
+				onchange={(v) => (dim2 = v as typeof dim2)}
+				options={[{ value: '', label: 'None' }, ...opts.filter((d) => d !== dim).map((d) => ({ value: d, label: DIM_LABEL[d] }))]}
+			/>
+		</div>
 		<Segmented
 			label="Metric"
 			value={metric}
@@ -77,30 +80,30 @@
 	</div>
 
 	{#if error}
-		<p role="alert" class="text-fault-ink">{error}</p>
+		<p role="alert" class="text-fault">{error}</p>
 	{:else if data && grid}
 		{#if data.cells.every((c) => c.n === 0)}
-			<p class="text-ink-muted">No signals in this scope yet</p>
+			<p class="text-muted-foreground">No signals in this scope yet</p>
 		{:else}
-			<div class="overflow-x-auto rounded-base p-3 shadow-inset-deep">
+			<div class="overflow-x-auto rounded-lg border p-2">
 				<table class="border-separate border-spacing-1 text-xs">
 					<caption class="sr-only">{DIM_LABEL[data.dim]}{data.dim2 ? ` by ${DIM_LABEL[data.dim2]}` : ''}</caption>
 					{#if data.dim2}
 						<thead>
 							<tr>
-								<th scope="col" class="px-2 text-left font-medium text-ink-muted"
+								<th scope="col" class="px-2 text-left font-medium text-muted-foreground"
 									>{DIM_LABEL[data.dim]} \ {DIM_LABEL[data.dim2]}</th
 								>
 								{#each grid.cols as c (c)}
-									<th scope="col" class="px-1 font-medium text-ink-muted">{keyLabel(data.dim2, c ?? '')}</th>
+									<th scope="col" class="px-1 font-medium text-muted-foreground">{keyLabel(data.dim2, c ?? '')}</th>
 								{/each}
 							</tr>
 						</thead>
 					{:else}
 						<thead>
 							<tr>
-								<th scope="col" class="px-2 text-left font-medium text-ink-muted">{DIM_LABEL[data.dim]}</th>
-								<th scope="col" class="px-2 font-medium text-ink-muted"
+								<th scope="col" class="px-2 text-left font-medium text-muted-foreground">{DIM_LABEL[data.dim]}</th>
+								<th scope="col" class="px-2 font-medium text-muted-foreground"
 									>{metric === 'win_rate' ? 'Win rate' : metric === 'total_r' ? 'Total R' : 'Expectancy'}</th
 								>
 							</tr>
@@ -117,12 +120,12 @@
 											data-testid="cell-{r}-{c}"
 											data-low={cell.low_sample}
 											style:background={cell.low_sample ? undefined : dayFill(centred(cell), maxAbs)}
-											class="min-w-16 rounded-inner px-2 py-1.5 text-center {cell.low_sample ? 'shadow-inset-sm' : ''}"
+											class="min-w-16 rounded-md px-2 py-1.5 text-center {cell.low_sample ? 'border border-dashed' : ''}"
 										>
-											<span data-v class="block font-medium {cell.low_sample ? 'text-ink-muted' : 'text-ink'}"
+											<span data-v class="block font-medium {cell.low_sample ? 'text-muted-foreground' : 'text-foreground'}"
 												>{shown(cell)}</span
 											>
-											<span class="block text-ink-muted">n={cell.n}</span>
+											<span class="block text-muted-foreground">n={cell.n}</span>
 										</td>
 									{:else}
 										<td></td>
@@ -133,13 +136,13 @@
 					</tbody>
 				</table>
 			</div>
-			<p class="text-sm text-ink-muted">
+			<p class="text-sm text-muted-foreground">
 				Cells with n under {data.min_sample} are muted and untinted.{metric === 'win_rate'
 					? ' Win rate tint is centred at 50%.'
 					: ''}
 			</p>
 		{/if}
 	{:else}
-		<p class="text-ink-muted">Loading…</p>
+		<Loading kind="block" label="Loading breakdown" />
 	{/if}
 </div>

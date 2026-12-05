@@ -40,7 +40,7 @@ describe('overlaysFor', () => {
 		expect(o.find((d) => d.type === 'position')!.anchors[1].time).toBe(Date.parse('2026-11-27T12:00:00Z'));
 	});
 
-	it('open signal runs to now in violet', () => {
+	it('open signal runs to now in cobalt', () => {
 		const o = overlaysFor(sig({}), NOW);
 		const box = o.find((d) => d.type === 'position')!;
 		expect(box.anchors[1].time).toBe(NOW);

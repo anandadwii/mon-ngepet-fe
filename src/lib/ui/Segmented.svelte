@@ -22,13 +22,13 @@
 	const name = $props.id();
 </script>
 
-<div role="radiogroup" aria-label={label} class="{stretch ? 'flex w-full' : fill ? 'flex w-full sm:inline-flex sm:w-fit' : 'inline-flex w-fit max-w-full'} gap-1 rounded-base p-1 shadow-inset-sm {nowrap ? 'flex-nowrap' : 'flex-wrap'}">
+<div role="radiogroup" aria-label={label} class="{stretch ? 'flex w-full' : fill ? 'flex w-full sm:inline-flex sm:w-fit' : 'inline-flex w-fit max-w-full'} gap-0.5 rounded-lg bg-muted p-0.5 {nowrap ? 'flex-nowrap' : 'flex-wrap'}">
 	{#each options as o (o.value)}
 		<label
-			class="flex min-h-11 cursor-pointer items-center rounded-inner {stretch ? 'flex-1 justify-center px-4' : fill ? 'flex-1 justify-center px-2 sm:flex-none sm:px-4' : 'px-4'} whitespace-nowrap text-sm font-medium transition duration-300
-				has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-violet
-				{o.value === value ? 'text-violet-ink shadow-inset' : 'text-ink'}
-				{o.disabled ? 'cursor-not-allowed opacity-50' : ''}"
+			class="press flex h-9 cursor-pointer items-center rounded-md pointer-coarse:h-11 {stretch ? 'flex-1 justify-center px-4' : fill ? 'flex-1 justify-center px-2 sm:flex-none sm:px-4' : 'px-4'} whitespace-nowrap text-sm font-medium transition-[background-color,color]
+				has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring
+				{o.value === value ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'}
+				{o.disabled ? 'cursor-not-allowed opacity-50' : 'hover:bg-card/60'}"
 		>
 			<input
 				type="radio"

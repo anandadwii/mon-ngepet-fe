@@ -39,12 +39,12 @@
 <main class="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 pt-8 pb-24">
 	<section
 		aria-labelledby="signin-title"
-		class="flex w-full max-w-sm flex-col gap-8 rounded-container bg-clay p-8 shadow-extruded"
+		class="flex w-full max-w-sm flex-col gap-8 rounded-xl border bg-card p-8 shadow-sm"
 	>
 		<header class="flex flex-col gap-2">
-			<span class="font-display text-base font-bold text-ink-muted">mon-ngepet</span>
+			<span class="text-base font-semibold text-muted-foreground">mon-ngepet</span>
 			<h1 id="signin-title" class="text-2xl leading-tight">Sign in</h1>
-			<p class="text-ink-muted">Use the Telegram account the owner added to the team</p>
+			<p class="text-muted-foreground">Use the Telegram account the owner added to the team</p>
 		</header>
 
 		{#if isMock}
@@ -61,13 +61,13 @@
 				>
 			</div>
 		{:else}
-			<div class="flex min-h-20 items-center justify-center rounded-base p-4 shadow-inset-deep">
+			<div class="flex min-h-20 items-center justify-center rounded-lg p-4 bg-muted">
 				<TelegramLogin onauth={signIn} />
 			</div>
 		{/if}
 
-		{#if error}<p role="alert" class="-mt-4 text-sm text-fault-ink">{error}</p>{/if}
+		{#if error}<p role="alert" class="-mt-4 text-sm text-fault">{error}</p>{/if}
 	</section>
 
-	<p class="text-center text-sm text-ink-muted">Times in WIB · the web never places an order</p>
+	<p class="text-center text-sm text-muted-foreground">Times in WIB · the web never places an order</p>
 </main>

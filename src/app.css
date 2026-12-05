@@ -1,157 +1,172 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn-svelte/tailwind.css';
+@import '@fontsource-variable/geist';
 
+/* data-theme is always resolved (Auto included) by the inline script in app.html, so one
+   attribute drives both the tokens and Tailwind's dark: variant. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Light: cool off-white page, white panels, cobalt as the one accent. */
 :root {
-	--clay: #e0e5ec;
-	--ink: #3d4852;
-	--ink-muted: #5b6270;
-	--violet: #6c63ff;
-	--violet-light: #8b84ff;
-	--violet-ink: #5148e0;
-	--teal: #38b2ac;
-	--teal-ink: #236b66;
-	--loss-ink: #a63d38;
-	--fault-ink: #8a5210;
-	--on-accent: #ffffff;
-	--sh-dark: rgba(163, 177, 198, 0.6);
-	--sh-light: rgba(255, 255, 255, 0.5);
-	--sx-extruded: 9px 9px 16px var(--sh-dark), -9px -9px 16px var(--sh-light);
-	--sx-extruded-hover: 12px 12px 20px var(--sh-dark), -12px -12px 20px var(--sh-light);
-	--sx-extruded-sm: 5px 5px 10px var(--sh-dark), -5px -5px 10px var(--sh-light);
-	--sx-inset: inset 6px 6px 10px var(--sh-dark), inset -6px -6px 10px var(--sh-light);
-	--sx-inset-deep: inset 10px 10px 20px var(--sh-dark), inset -10px -10px 20px var(--sh-light);
-	--sx-inset-sm: inset 3px 3px 6px var(--sh-dark), inset -3px -3px 6px var(--sh-light);
+	--background: oklch(0.985 0.002 250);
+	--foreground: oklch(0.21 0.02 258);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.21 0.02 258);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.21 0.02 258);
+	--sidebar: oklch(0.97 0.004 250);
+	--primary: oklch(0.42 0.12 251);
+	--primary-foreground: oklch(0.985 0.002 250);
+	--primary-ink: oklch(0.42 0.12 251);
+	--secondary: oklch(0.955 0.005 250);
+	--secondary-foreground: oklch(0.21 0.02 258);
+	--muted: oklch(0.96 0.005 250);
+	--muted-foreground: oklch(0.48 0.018 256);
+	--accent: oklch(0.945 0.014 250);
+	--accent-foreground: oklch(0.3 0.08 252);
+	--border: oklch(0.91 0.006 250);
+	--input: oklch(0.86 0.008 250);
+	--ring: oklch(0.55 0.13 251);
+	--pos: oklch(0.48 0.09 170);
+	--neg: oklch(0.5 0.14 27);
+	--fault: oklch(0.5 0.11 62);
+	--destructive: var(--neg);
+	--radius: 0.5rem;
 	color-scheme: light;
 }
 
-/* Dark: neutral graphite. A white top-left glow is invisible on dark clay, so raised surfaces
-   get a lit top edge and a faintly lighter face, and wells a darker floor. */
-:root[data-theme="dark"] {
-	--clay: #232529;
-	--ink: #e6e7ea;
-	--ink-muted: #a2a6ae;
-	--violet: #8b84ff;
-	--violet-light: #a9a3ff;
-	--violet-ink: #a8a3ff;
-	--teal: #4fb3a9;
-	--teal-ink: #72c7bd;
-	--loss-ink: #e0877c;
-	--fault-ink: #e0ad62;
-	--on-accent: #ffffff;
-	--sx-extruded: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 100vmax rgb(255 255 255 / 0.025), 8px 8px 18px rgb(0 0 0 / 0.45), -6px -6px 14px rgb(255 255 255 / 0.03);
-	--sx-extruded-hover: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 100vmax rgb(255 255 255 / 0.04), 10px 10px 22px rgb(0 0 0 / 0.5), -6px -6px 16px rgb(255 255 255 / 0.04);
-	--sx-extruded-sm: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 100vmax rgb(255 255 255 / 0.035), 4px 4px 10px rgb(0 0 0 / 0.45), -3px -3px 8px rgb(255 255 255 / 0.03);
-	--sx-inset: inset 4px 4px 9px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
-	--sx-inset-deep: inset 7px 7px 16px rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.14);
-	--sx-inset-sm: inset 2px 2px 5px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.1);
+/* Dark: lamp-lit graphite for evening sessions. Panels step up in lightness, never glow. */
+:root[data-theme='dark'] {
+	--background: oklch(0.165 0.008 256);
+	--foreground: oklch(0.945 0.004 250);
+	--card: oklch(0.2 0.009 256);
+	--card-foreground: oklch(0.945 0.004 250);
+	--popover: oklch(0.225 0.01 256);
+	--popover-foreground: oklch(0.945 0.004 250);
+	--sidebar: oklch(0.15 0.008 256);
+	--primary: oklch(0.52 0.13 252);
+	--primary-foreground: oklch(0.985 0.002 250);
+	--primary-ink: oklch(0.78 0.1 250);
+	--secondary: oklch(0.25 0.01 256);
+	--secondary-foreground: oklch(0.945 0.004 250);
+	--muted: oklch(0.235 0.01 256);
+	--muted-foreground: oklch(0.72 0.014 255);
+	--accent: oklch(0.27 0.03 252);
+	--accent-foreground: oklch(0.92 0.035 250);
+	--border: oklch(0.29 0.01 256);
+	--input: oklch(0.36 0.012 256);
+	--ring: oklch(0.68 0.12 251);
+	--pos: oklch(0.78 0.1 170);
+	--neg: oklch(0.74 0.13 27);
+	--fault: oklch(0.82 0.11 72);
+	--destructive: var(--neg);
 	color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme="light"]) {
-		--clay: #232529;
-		--ink: #e6e7ea;
-		--ink-muted: #a2a6ae;
-		--violet: #8b84ff;
-		--violet-light: #a9a3ff;
-		--violet-ink: #a8a3ff;
-		--teal: #4fb3a9;
-		--teal-ink: #72c7bd;
-		--loss-ink: #e0877c;
-		--fault-ink: #e0ad62;
-		--on-accent: #ffffff;
-		--sx-extruded: inset 0 1px 0 rgb(255 255 255 / 0.07), inset 0 0 0 100vmax rgb(255 255 255 / 0.025), 8px 8px 18px rgb(0 0 0 / 0.45), -6px -6px 14px rgb(255 255 255 / 0.03);
-		--sx-extruded-hover: inset 0 1px 0 rgb(255 255 255 / 0.09), inset 0 0 0 100vmax rgb(255 255 255 / 0.04), 10px 10px 22px rgb(0 0 0 / 0.5), -6px -6px 16px rgb(255 255 255 / 0.04);
-		--sx-extruded-sm: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 0 0 100vmax rgb(255 255 255 / 0.035), 4px 4px 10px rgb(0 0 0 / 0.45), -3px -3px 8px rgb(255 255 255 / 0.03);
-		--sx-inset: inset 4px 4px 9px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.12);
-		--sx-inset-deep: inset 7px 7px 16px rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.14);
-		--sx-inset-sm: inset 2px 2px 5px rgb(0 0 0 / 0.4), inset -1px -1px 0 rgb(255 255 255 / 0.06), inset 0 0 0 100vmax rgb(0 0 0 / 0.1);
-		color-scheme: dark;
-	}
-}
-
 @theme inline {
-	--color-clay: var(--clay);
-	--color-ink: var(--ink);
-	--color-ink-muted: var(--ink-muted);
-	--color-violet: var(--violet);
-	--color-violet-light: var(--violet-light);
-	--color-violet-ink: var(--violet-ink);
-	--color-teal: var(--teal);
-	--color-teal-ink: var(--teal-ink);
-	--color-loss-ink: var(--loss-ink);
-	--color-fault-ink: var(--fault-ink);
-	--color-on-accent: var(--on-accent);
-	/* Primary button fill: same in both themes (white text 6.3:1). */
-	--color-primary: #5148e0;
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary-ink: var(--primary-ink);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-pos: var(--pos);
+	--color-neg: var(--neg);
+	--color-fault: var(--fault);
+	--color-destructive: var(--destructive);
 
-	--radius-inner: 12px;
-	--radius-base: 16px;
-	--radius-container: 32px;
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.5);
 
-	--shadow-extruded: var(--sx-extruded);
-	--shadow-extruded-hover: var(--sx-extruded-hover);
-	--shadow-extruded-sm: var(--sx-extruded-sm);
-	--shadow-inset: var(--sx-inset);
-	--shadow-inset-deep: var(--sx-inset-deep);
-	--shadow-inset-sm: var(--sx-inset-sm);
+	--font-sans: 'Geist Variable', system-ui, sans-serif;
 
-	--font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
-	--font-sans: 'DM Sans', system-ui, sans-serif;
+	/* One motion language: unhurried, decelerating, never bouncy. */
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+	--default-transition-duration: 260ms;
+	--default-transition-timing-function: var(--ease-out);
 }
 
 @layer base {
+	* {
+		@apply border-border;
+	}
 	body {
-		@apply bg-clay text-ink font-sans;
+		@apply bg-background font-sans text-foreground antialiased;
 		font-variant-numeric: tabular-nums;
 		line-height: 1.5;
 	}
 	h1,
 	h2,
-	h3 {
-		@apply font-display font-bold;
-		letter-spacing: -0.025em;
+	h3,
+	h4 {
+		@apply font-semibold tracking-tight;
+		text-wrap: balance;
 	}
 	:focus-visible {
-		outline: 2px solid var(--violet);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
-	input,
+	input:not([type='checkbox'], [type='radio']),
 	select,
 	textarea {
-		@apply bg-clay text-ink shadow-inset rounded-base;
-		min-height: 44px;
-		padding: 0 0.75rem;
+		@apply h-10 rounded-md border border-input bg-card px-3 text-sm text-foreground shadow-xs;
+		transition: border-color 150ms ease-out;
 	}
 	textarea {
-		padding: 0.75rem;
+		@apply h-auto py-2;
+	}
+	@media (pointer: coarse) {
+		input:not([type='checkbox'], [type='radio']),
+		select {
+			@apply h-11;
+		}
+	}
+	input:disabled,
+	select:disabled,
+	textarea:disabled {
+		@apply cursor-not-allowed opacity-60;
 	}
 	::placeholder {
-		color: var(--ink-muted);
+		color: var(--muted-foreground);
 	}
 	::selection {
-		background: color-mix(in oklab, var(--violet) 22%, transparent);
+		background: color-mix(in oklab, var(--primary) 20%, transparent);
 	}
 	input,
 	textarea {
-		caret-color: var(--violet);
+		caret-color: var(--primary);
 	}
 	input[type='checkbox'] {
 		appearance: none;
 		flex-shrink: 0;
-		width: 1.25rem;
-		height: 1.25rem;
-		min-height: 0;
-		padding: 0;
-		border-radius: 6px;
+		width: 1.125rem;
+		height: 1.125rem;
+		border-radius: 4px;
 		cursor: pointer;
-		transition: background-color 200ms ease-out;
-		@apply shadow-inset-sm;
+		@apply border border-input bg-card shadow-xs;
+		transition: background-color 150ms ease-out;
 	}
 	input[type='checkbox']:checked {
-		background: var(--color-primary)
+		background: var(--primary)
 			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")
-			center / 0.875rem no-repeat;
-		box-shadow: none;
+			center / 0.8125rem no-repeat;
+		border-color: var(--primary);
 	}
 	input[type='checkbox']:disabled {
 		cursor: not-allowed;
@@ -161,6 +176,7 @@
 		align-items: center;
 		gap: 0.5rem;
 		list-style: none;
+		cursor: pointer;
 	}
 	summary::-webkit-details-marker {
 		display: none;
@@ -169,14 +185,132 @@
 		content: '';
 		width: 0.4375rem;
 		height: 0.4375rem;
-		border-right: 2px solid var(--ink-muted);
-		border-bottom: 2px solid var(--ink-muted);
+		border-right: 1.5px solid var(--muted-foreground);
+		border-bottom: 1.5px solid var(--muted-foreground);
 		transform: rotate(-45deg);
-		transition: transform 200ms ease-out;
+		transition: transform 150ms ease-out;
 	}
 	details[open] > summary::before {
 		transform: rotate(45deg);
 	}
+}
+
+/* Every pressable thing answers the hand: a 1px press by default (safe for wide rows); compact
+   controls opt into the stronger tactile/press utilities below. Inline text links are inline,
+   so transforms skip them. */
+:where(
+		a[href],
+		button,
+		[role='button'],
+		[role='combobox'],
+		[role='option'],
+		summary,
+		label:has(> input[type='radio'])
+	) {
+	transition-property: background-color, color, border-color, box-shadow, transform, opacity;
+	transition-duration: var(--default-transition-duration);
+	transition-timing-function: var(--ease-out);
+}
+:where(
+		a[href],
+		button,
+		[role='button'],
+		[role='combobox'],
+		[role='option'],
+		summary,
+		label:has(> input[type='radio'])
+	):active:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+	transform: translateY(1px);
+	transition-duration: 90ms;
+}
+:where(button:disabled, [aria-disabled='true'], [role='option'][data-disabled]) {
+	cursor: not-allowed;
+}
+
+/* Tactile feedback. Raised buttons lift on hover and press in on click; flat items (links,
+   tabs, segments, menu rows) only press. Release springs back on the slower default curve. */
+@utility tactile {
+	transition-property: background-color, color, border-color, box-shadow, transform;
+	transition-duration: var(--default-transition-duration);
+	transition-timing-function: var(--ease-out);
+	&:hover:not(:disabled, [aria-disabled='true']) {
+		transform: translateY(-1px);
+		box-shadow:
+			0 2px 6px -1px rgb(15 23 42 / 0.1),
+			0 1px 2px rgb(15 23 42 / 0.06);
+	}
+	&:active:not(:disabled, [aria-disabled='true']) {
+		transform: translateY(0) scale(0.97);
+		box-shadow: none;
+		transition-duration: 90ms;
+	}
+}
+@utility press {
+	transition-property: background-color, color, border-color, box-shadow, transform;
+	transition-duration: var(--default-transition-duration);
+	transition-timing-function: var(--ease-out);
+	&:active:not(:disabled, [aria-disabled='true']) {
+		transform: scale(0.97);
+		transition-duration: 90ms;
+	}
+}
+
+/* A click on a disabled control answers with a small "no" instead of nothing. */
+@keyframes nope {
+	0%,
+	100% {
+		transform: translateX(0);
+	}
+	20%,
+	60% {
+		transform: translateX(-3px);
+	}
+	40%,
+	80% {
+		transform: translateX(3px);
+	}
+}
+.nope {
+	animation: nope 320ms var(--ease-out);
+}
+
+/* Overlays (dialog, sheet, popover, select) open and close on the same curve. */
+[data-slot$='-content'],
+[data-slot$='-overlay'] {
+	--tw-ease: var(--ease-out);
+}
+
+/* Route and theme changes crossfade (View Transitions); the nav stays put. */
+::view-transition-old(root),
+::view-transition-new(root) {
+	animation-duration: 320ms;
+	animation-timing-function: var(--ease-out);
+}
+[data-nav] {
+	view-transition-name: nav;
+}
+[data-tabs] {
+	view-transition-name: tabs;
+}
+
+/* Refresh: whatever moved glows once and settles back (one fade, never a flash). */
+@keyframes settle-bg {
+	from {
+		background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+	}
+}
+@keyframes settle-ring {
+	from {
+		box-shadow:
+			0 0 0 2px color-mix(in oklab, var(--primary) 55%, transparent),
+			0 0 0 6px color-mix(in oklab, var(--primary) 14%, transparent);
+	}
+}
+.settle-bg {
+	animation: settle-bg 2.6s var(--ease-out);
+}
+.settle-ring {
+	animation: settle-ring 2.6s var(--ease-out);
 }
 
 /* Rendered release briefs (lib/news). Wide tables scroll inside themselves, never the page. */
@@ -189,10 +323,10 @@
 		margin-top: 0.875rem;
 	}
 	.md h1 {
-		@apply text-2xl;
+		@apply text-xl;
 	}
 	.md h2 {
-		@apply mt-8 text-xl;
+		@apply mt-8 text-lg;
 	}
 	.md h3 {
 		@apply mt-6 text-base;
@@ -204,44 +338,52 @@
 		@apply list-decimal pl-5;
 	}
 	.md a {
-		@apply text-violet-ink underline underline-offset-2;
+		@apply text-primary-ink underline underline-offset-2;
 	}
 	.md code {
-		@apply rounded-md px-1 shadow-inset-sm;
+		@apply rounded-sm bg-muted px-1 text-[0.9em];
 	}
 	.md pre {
-		@apply overflow-x-auto rounded-inner p-4 shadow-inset-sm;
+		@apply overflow-x-auto rounded-lg bg-muted p-4;
 	}
 	.md pre code {
-		@apply p-0 shadow-none;
+		@apply bg-transparent p-0;
 	}
 	.md table {
-		@apply block overflow-x-auto rounded-inner p-3 shadow-inset-deep;
+		@apply block w-max max-w-full overflow-x-auto rounded-lg border;
 		border-collapse: collapse;
 	}
 	.md th {
-		@apply text-left text-xs font-medium text-ink-muted;
+		@apply bg-muted text-left text-xs font-medium text-muted-foreground;
 	}
 	.md th,
 	.md td {
-		@apply px-2 py-1.5 align-top;
+		@apply border-b px-3 py-2 align-top;
 		overflow-wrap: normal;
 	}
-	.md tbody tr:nth-child(odd) td {
-		background: color-mix(in oklab, var(--ink) 4%, transparent);
+	.md tbody tr:last-child td {
+		@apply border-b-0;
 	}
 	.md blockquote {
-		@apply pl-4 text-ink-muted shadow-inset-sm rounded-inner py-2 pr-3;
+		@apply rounded-lg bg-muted px-4 py-2 text-muted-foreground;
 	}
 	.md hr {
-		@apply my-6 h-1 rounded-full border-0 shadow-inset-sm;
+		@apply my-6 border-t;
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.tactile,
+	.press,
+	:active {
+		transform: none !important;
+	}
 	*,
 	*::before,
-	*::after {
+	*::after,
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
 		animation: none !important;
 		transition: none !important;
 	}

@@ -9,7 +9,8 @@ describe('team', () => {
 		mock.userId = 1001;
 		render(TeamView, { role: 'owner' });
 		const row = await screen.findByTestId('user-1001');
-		await fireEvent.change(within(row).getByLabelText('Role for Ana'), { target: { value: 'viewer' } });
+		await fireEvent.click(within(row).getByLabelText('Role for Ana'));
+		await fireEvent.pointerUp(await screen.findByRole('option', { name: 'viewer' }));
 		expect(await screen.findByText("The last active owner can't be demoted or deactivated.")).toBeTruthy();
 	});
 

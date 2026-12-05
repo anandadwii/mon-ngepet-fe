@@ -4,6 +4,7 @@
 	import { age, fmtWib, price } from '#lib/format.ts';
 	import Badge from '#lib/ui/Badge.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import { changeKey, type Change } from './changes.ts';
 	import { rowAction } from './status.ts';
 
 	let {
@@ -12,6 +13,7 @@
 		botDown,
 		paused,
 		nowMs,
+		changed = new Map(),
 		onchange
 	}: {
 		rows: Signal[];
@@ -19,11 +21,13 @@
 		botDown: boolean;
 		paused: boolean;
 		nowMs: number;
+		/** Rows that moved since the last refresh; they glow once and carry a label. */
+		changed?: Map<string, Change>;
 		onchange: () => void;
 	} = $props();
 
-	const th = 'px-3 pb-3 text-sm font-medium text-ink-muted';
-	const lbl = 'mr-1.5 text-ink-muted xl:hidden';
+	const th = 'px-3 pb-3 text-sm font-medium text-muted-foreground';
+	const lbl = 'mr-1.5 text-muted-foreground xl:hidden';
 	const tps = (s: Signal) =>
 		[s.tp1, s.tp2, s.tp3, s.tp4].flatMap((p, i) =>
 			p == null ? [] : [{ k: i + 1, p, hit: s.tp_hits.find((h) => h.k === i + 1) }]
@@ -32,22 +36,22 @@
 </script>
 
 {#if rows.length === 0}
-	<div class="rounded-base p-5 shadow-inset-sm">
+	<div class="rounded-lg border border-dashed p-5">
 		<p class="font-medium">No live signals right now.</p>
-		<p class="mt-1 text-sm text-ink-muted">
+		<p class="mt-1 text-sm text-muted-foreground">
 			{#if botDown}
 				bot v4 isn't reporting, so new signals can't arrive until it's back.
 			{:else if paused}
 				bot v4 is paused. New signals start again after Resume all.
 			{:else}
-				bot v4 is watching all three modes. New signals show here within 15 s.
+				bot v4 is watching all three modes. New signals show here within a minute.
 			{/if}
 		</p>
 	</div>
 {:else}
-	<table class="block w-full text-sm xl:table">
+	<table class="block w-full text-sm xl:table xl:border-collapse">
 		<thead class="hidden xl:table-header-group">
-			<tr class="text-left">
+			<tr class="text-left xl:border-b">
 				<th class="{th} pl-0">Signal</th>
 				<th class={th}>Status</th>
 				<th class="{th} text-right">Entry</th>
@@ -60,23 +64,26 @@
 		<tbody class="grid gap-4 xl:table-row-group">
 			{#each rows as s (s.source + s.id)}
 				{@const act = rowAction(s)}
+				{@const ch = changed.get(changeKey(s))}
 				<tr
 					data-testid="signal-{s.id}"
 					data-source={s.source}
-					class="relative grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-base p-5 shadow-inset-sm md:grid-cols-[minmax(8rem,auto)_minmax(8rem,auto)_1fr_auto] md:gap-x-6 xl:table-row xl:rounded-none xl:p-0 xl:shadow-none"
+					data-changed={ch}
+					class="{ch ? 'settle-bg' : ''} relative grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg p-5 border md:grid-cols-[minmax(8rem,auto)_minmax(8rem,auto)_1fr_auto] md:gap-x-6 xl:table-row xl:rounded-none xl:border-x-0 xl:border-t-0 xl:last:border-b-0 xl:p-0"
 				>
 					<td class="col-span-2 pr-24 md:col-span-3 md:pr-0 xl:py-3.5 xl:pr-3 xl:pl-0 xl:align-middle">
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 							<a
 								href="/signals/{s.id}"
-								class="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-medium text-violet-ink underline-offset-2 hover:underline">#{s.id}</a
+								class="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-medium text-primary-ink underline-offset-2 hover:underline">#{s.id}</a
 							>
 							<span class="inline-flex items-center gap-1 font-medium">
 								<Icon name={s.direction === 'long' ? 'up' : 'down'} class="size-3.5" />
 								{s.direction === 'long' ? 'Long' : 'Short'}
 							</span>
+							{#if ch}<Badge tone="accent">{ch === 'new' ? 'New' : 'Updated'}</Badge>{/if}
 						</div>
-						<span class="mt-0.5 block text-ink-muted"
+						<span class="mt-0.5 block text-muted-foreground"
 							>{s.source} · {s.mode}{s.engine ? ` · ${s.engine}` : ''}{s.config_id != null
 								? ` · cfg\u00a0#${s.config_id}`
 								: ''}<span class="xl:hidden">{` · ${age(s.created_at, nowMs)} ago`}</span></span
@@ -96,7 +103,7 @@
 						<span class="inline-flex min-w-0 flex-wrap gap-x-3 gap-y-1">
 							{#each tps(s) as t (t.k)}
 								<span
-									class="inline-flex items-center gap-1 {t.hit ? 'font-medium text-teal-ink' : ''}"
+									class="inline-flex items-center gap-1 {t.hit ? 'font-medium text-pos' : ''}"
 									title={t.hit ? `TP${t.k} hit ${fmtWib(t.hit.at, 'time')} WIB` : `TP${t.k}`}
 								>
 									{#if t.hit}<Icon name="check" class="size-3.5" /><span class="sr-only"

@@ -54,7 +54,7 @@
 <div class="inline-flex flex-col gap-1">
 	<Button {variant} disabledReason={reason} onclick={() => (confirming = true)}>{label}</Button>
 	{#if runner.message && runner.phase !== 'queued' && runner.phase !== 'submitting'}
-		<p role="status" class="max-w-xs text-sm {fault ? 'text-fault-ink' : 'text-ink'}">
+		<p role="status" class="max-w-xs text-sm {fault ? 'text-fault' : 'text-foreground'}">
 			{runner.message}
 		</p>
 	{/if}

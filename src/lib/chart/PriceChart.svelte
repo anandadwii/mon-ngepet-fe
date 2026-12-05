@@ -48,19 +48,23 @@
 		}
 	}
 
-	function isDark(): boolean {
-		const t = document.documentElement.dataset.theme;
-		if (t) return t === 'dark';
-		return matchMedia('(prefers-color-scheme: dark)').matches;
+	/** Canvas wants plain rgb; tokens are oklch, so resolve them through a 1px paint. */
+	function rgb(color: string): string {
+		const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+		if (!ctx) return color;
+		ctx.fillStyle = color;
+		ctx.fillRect(0, 0, 1, 1);
+		const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+		return `rgb(${r}, ${g}, ${b})`;
 	}
 
 	function theme() {
 		const css = getComputedStyle(document.documentElement);
-		const v = (n: string) => css.getPropertyValue(n).trim();
+		const v = (n: string) => rgb(css.getPropertyValue(n).trim());
 		return createTheme({
-			base: isDark() ? 'dark' : 'light',
-			colors: { background: v('--clay'), accent: v('--violet'), up: v('--teal'), down: v('--loss-ink') },
-			font: 'DM Sans, system-ui, sans-serif',
+			base: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+			colors: { background: v('--card'), accent: v('--primary'), up: v('--pos'), down: v('--neg') },
+			font: 'Geist Variable, system-ui, sans-serif',
 			radius: 'md'
 		});
 	}
@@ -73,8 +77,6 @@
 		let c: Vela | null = null;
 		let dead = false;
 		const mo = new MutationObserver(() => c?.setTheme(theme()));
-		const mq = matchMedia('(prefers-color-scheme: dark)');
-		const retheme = () => c?.setTheme(theme());
 		const offs: (() => void)[] = [];
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let snapshot: DrawingRecord[] = [];
@@ -162,7 +164,6 @@
 			chart = c;
 			untrack(() => onready?.(cc));
 			mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-			mq.addEventListener('change', retheme);
 		})();
 
 		return () => {
@@ -175,7 +176,6 @@
 			dead = true;
 			for (const off of offs) off();
 			mo.disconnect();
-			mq.removeEventListener('change', retheme);
 			c?.destroy();
 			chart = null;
 			untrack(() => onready?.(null));
@@ -243,7 +243,7 @@
 		{#if reconnecting}<Badge tone="fault">Reconnecting…</Badge>{/if}
 		{#if saveFailing}<Badge tone="fault">Drawing not saved, retrying</Badge>{/if}
 	</div>
-	<div class="overflow-hidden rounded-base shadow-inset-deep">
+	<div class="overflow-hidden rounded-lg border">
 		<div bind:this={el} style:height="{height}px" class="w-full"></div>
 	</div>
 </div>

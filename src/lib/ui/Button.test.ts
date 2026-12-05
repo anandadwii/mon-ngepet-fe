@@ -10,7 +10,7 @@ describe('Button', () => {
 		const onclick = vi.fn();
 		render(Button, { disabledReason: 'Requires owner', onclick, children: label });
 		const btn = screen.getByRole('button') as HTMLButtonElement;
-		expect(btn.disabled).toBe(true);
+		expect(btn.getAttribute('aria-disabled')).toBe('true');
 		expect(screen.getByText('Requires owner')).toBeTruthy();
 		expect(btn.getAttribute('aria-describedby')).toBe(screen.getByText('Requires owner').id);
 		await fireEvent.click(btn);

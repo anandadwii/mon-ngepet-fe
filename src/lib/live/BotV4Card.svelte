@@ -7,8 +7,12 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { botDown, isMuted, isPaused, settingsMismatch } from './status.ts';
 
-	let { status, role, onchange }: { status: Status; role: Role | undefined; onchange: () => void } =
-		$props();
+	let {
+		status,
+		role,
+		changedModes = new Set(),
+		onchange
+	}: { status: Status; role: Role | undefined; changedModes?: Set<Mode>; onchange: () => void } = $props();
 
 	const MODES: Mode[] = ['safe', 'moderate', 'aggressive'];
 	const hb = $derived(status.v4.heartbeat);
@@ -31,7 +35,7 @@
 				<Badge tone="fault"><Icon name="alert" class="size-3.5" />No heartbeat · {age(hb.at, now)}</Badge>
 			{:else}
 				<Badge tone="neutral"
-					><span class="size-2 rounded-full bg-teal" aria-hidden="true"></span>Heartbeat {age(hb.at, now)} ago</Badge
+					><span class="size-2 rounded-full bg-pos" aria-hidden="true"></span>Heartbeat {age(hb.at, now)} ago</Badge
 				>
 			{/if}
 			{#if hb}
@@ -72,10 +76,10 @@
 	{#if mismatch || lastError}
 		<div class="-mt-1 mb-6 flex flex-col gap-1.5 text-sm">
 			{#if lastError}
-				<p class="flex items-start gap-2 text-fault-ink"><Icon name="alert" class="mt-0.5 size-4" />{lastError}</p>
+				<p class="flex items-start gap-2 text-fault"><Icon name="alert" class="mt-0.5 size-4" />{lastError}</p>
 			{/if}
 			{#if mismatch}
-				<p class="text-ink-muted">Bot hasn't applied the latest setting yet</p>
+				<p class="text-muted-foreground">Bot hasn't applied the latest setting yet</p>
 			{/if}
 		</div>
 	{/if}
@@ -85,28 +89,29 @@
 			{#each MODES as m (m)}
 				{@const rt = hb.payload.modes[m]}
 				{@const muted = isMuted(status, m)}
-				<li class="rounded-base px-5 py-4 shadow-inset-deep sm:p-5">
+				<li class="{changedModes.has(m) ? 'settle-ring' : ''} rounded-lg bg-muted px-5 py-4 sm:p-5">
 					<div class="flex min-h-6 items-center justify-between gap-3">
 						<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
 							<span class="font-medium">{m}</span>
+							{#if changedModes.has(m)}<Badge tone="accent">Updated</Badge>{/if}
 							{#if muted}
-								<span class="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted"
+								<span class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
 									><Icon name="bell-off" class="size-3.5" />Muted</span
 								>
 							{/if}
-							{#if rt.paused}<span class="text-xs font-medium text-ink-muted">Paused</span>{/if}
+							{#if rt.paused}<span class="text-xs font-medium text-muted-foreground">Paused</span>{/if}
 						</span>
 						<!-- phone: count sits on the name row so three modes fit one glance -->
 						<span class="flex items-baseline gap-1.5 sm:hidden">
-							<span class="font-display text-2xl leading-none font-bold">{rt.live}</span>
-							<span class="text-sm text-ink-muted">live</span>
+							<span class="text-2xl leading-none font-semibold">{rt.live}</span>
+							<span class="text-sm text-muted-foreground">live</span>
 						</span>
 					</div>
 					<p class="mt-4 hidden items-baseline gap-2 sm:flex">
-						<span class="font-display text-3xl leading-none font-bold">{rt.live}</span>
-						<span class="text-sm text-ink-muted">live</span>
+						<span class="text-3xl leading-none font-semibold">{rt.live}</span>
+						<span class="text-sm text-muted-foreground">live</span>
 					</p>
-					<p class="mt-1.5 text-sm text-ink-muted sm:mt-3">
+					<p class="mt-1.5 text-sm text-muted-foreground sm:mt-3">
 						cfg #{rt.config_id}{rt.draining.length
 							? ` · draining ${rt.draining.map((d) => `#${d}`).join(', ')}`
 							: ''}
@@ -131,7 +136,7 @@
 			{/each}
 		</ul>
 	{:else}
-		<p class="rounded-base p-5 text-sm text-ink-muted shadow-inset-sm">
+		<p class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">
 			Mode details appear once bot v4 reports a heartbeat.
 		</p>
 	{/if}

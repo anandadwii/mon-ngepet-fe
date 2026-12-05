@@ -12,13 +12,13 @@
 	{#snippet meta()}
 		<Badge tone="neutral">Frozen — live status unavailable</Badge>
 	{/snippet}
-	<p class="mb-3 text-sm font-medium text-ink-muted">Last signal</p>
+	<p class="mb-3 text-sm font-medium text-muted-foreground">Last signal</p>
 	<dl class="flex flex-col gap-3 text-sm">
 		{#each MODES as m (m)}
 			{@const at = status.v3.last_signal_at[m]}
-			<div class="flex items-baseline justify-between gap-4 rounded-base px-4 py-3 shadow-inset-sm">
+			<div class="flex items-baseline justify-between gap-4 rounded-lg border px-4 py-3">
 				<dt class="font-medium">{m}</dt>
-				<dd class="text-right {at ? '' : 'text-ink-muted'}">{at ? `${fmtWib(at, 'short')} WIB` : 'No signals yet'}</dd>
+				<dd class="text-right {at ? '' : 'text-muted-foreground'}">{at ? `${fmtWib(at, 'short')} WIB` : 'No signals yet'}</dd>
 			</div>
 		{/each}
 	</dl>

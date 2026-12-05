@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { ConfigModeGroup, EditableDescriptor, Role } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
@@ -61,20 +62,20 @@
 </script>
 
 <form class="flex flex-col gap-4" onsubmit={(e) => e.preventDefault()}>
-	{#if stale}<p class="text-sm text-fault-ink">{BOT_DOWN}</p>{/if}
-	{#if loadError}<p role="alert" class="text-sm text-fault-ink">{loadError}</p>{/if}
+	{#if stale}<p class="text-sm text-fault">{BOT_DOWN}</p>{/if}
+	{#if loadError}<p role="alert" class="text-sm text-fault">{loadError}</p>{/if}
 
 	{#if !group.active}
-		<p class="text-sm text-ink-muted">No active config to change.</p>
+		<p class="text-sm text-muted-foreground">No active config to change.</p>
 	{:else if desc}
-		<p class="text-sm text-ink-muted">
+		<p class="text-sm text-muted-foreground">
 			{path ? 'One change per proposal — reset to edit another setting.' : 'Values below are the active config. Change one setting.'}
 		</p>
 		<div class="flex flex-col gap-3">
 			{#each groups as [name, rows] (name)}
-				<details class="rounded-base px-4 shadow-inset-sm">
+				<details class="rounded-lg border px-4">
 					<summary class="min-h-11 cursor-pointer py-3 font-medium"
-						>{name} <span class="text-sm font-normal text-ink-muted">· {rows.length} settings{rows.some((r) => r.path === path) ? ' · 1 change' : ''}</span></summary
+						>{name} <span class="text-sm font-normal text-muted-foreground">· {rows.length} settings{rows.some((r) => r.path === path) ? ' · 1 change' : ''}</span></summary
 					>
 					<div class="flex flex-col gap-5 pb-4">
 						{#each rows as r (r.path)}
@@ -93,12 +94,12 @@
 										disabled={disabled || (!!path && path !== r.path)}
 									/>
 								{/if}
-								<span class="font-mono text-xs text-ink-muted">{r.path}</span>
+								<span class="font-mono text-xs text-muted-foreground">{r.path}</span>
 								{#if r.path === path}
 									<div class="flex flex-wrap items-center gap-3 text-sm">
 										<Badge tone="accent">Changed</Badge>
-										<span class="text-ink-muted">was <span class="font-mono">{fmtValue(currentOf(path))}</span></span>
-										<button type="button" class="min-h-11 rounded-base px-3 shadow-extruded-sm active:shadow-inset-sm" onclick={() => reset(path)}
+										<span class="text-muted-foreground">was <span class="font-mono">{fmtValue(currentOf(path))}</span></span>
+										<button type="button" class={buttonVariants({ variant: 'ghost', size: 'sm' })} onclick={() => reset(path)}
 											>Reset</button
 										>
 									</div>

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import { cn } from '#lib/utils.ts';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Review, Role, Signal } from '#lib/api/types.ts';
 	import { roleReason } from '#lib/auth/can.ts';
@@ -56,28 +58,30 @@
 				disabled={off}
 				aria-describedby={reason ? 'review-reason' : undefined}
 				onclick={() => choose(v)}
-				class="min-h-12 rounded-base px-5 font-medium transition duration-300 ease-out
-					{on ? (v === 'valid' ? 'text-teal-ink shadow-inset-deep' : 'text-loss-ink shadow-inset-deep') : 'bg-clay text-ink shadow-extruded'}
-					{off ? 'cursor-not-allowed opacity-60' : on ? '' : 'hover:-translate-y-px hover:shadow-extruded-hover'}"
+				class={cn(
+					buttonVariants({ variant: 'outline' }),
+					'min-w-24',
+					on && (v === 'valid' ? 'border-pos/40 bg-pos/10 text-pos hover:bg-pos/15 hover:text-pos' : 'border-neg/40 bg-neg/10 text-neg hover:bg-neg/15 hover:text-neg')
+				)}
 				>{LABEL[v]}</button
 			>
 		{/each}
 	</div>
-	{#if reason}<span id="review-reason" class="text-xs text-ink-muted">{reason}</span>{/if}
+	{#if reason}<span id="review-reason" class="text-xs text-muted-foreground">{reason}</span>{/if}
 	<label class="flex flex-col gap-1 text-sm font-medium">
-		Note <span class="font-normal text-ink-muted">saved with the verdict</span>
+		Note <span class="font-normal text-muted-foreground">saved with the verdict</span>
 		<textarea
 			bind:value={note}
 			maxlength="500"
 			rows="2"
 			disabled={reason != null}
-			class="rounded-base p-3 font-normal shadow-inset-sm"
+			class="font-normal"
 			placeholder="What did the chart show?"></textarea>
 	</label>
 	{#if review}
-		<p class="text-sm text-ink-muted">
+		<p class="text-sm text-muted-foreground">
 			{LABEL[review.verdict]} · {review.reviewer_name ?? `#${review.reviewed_by}`} · {fmtWib(review.reviewed_at, 'short')} WIB
 		</p>
 	{/if}
-	{#if error}<p role="alert" class="text-sm text-fault-ink">{error}</p>{/if}
+	{#if error}<p role="alert" class="text-sm text-fault">{error}</p>{/if}
 </div>

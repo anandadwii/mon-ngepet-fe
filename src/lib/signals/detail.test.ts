@@ -99,7 +99,7 @@ describe('signal detail', () => {
 		const s = find((x) => x.source === 'bot-v4' && x.bias?.H1 === 'dn');
 		const { container } = view(s.id);
 		await screen.findByText('H1 down');
-		expect(container.querySelector('.text-fault-ink')).toBeNull();
-		expect(container.querySelector('.text-loss-ink')).toBeTruthy();
+		expect(container.querySelector('.text-fault')).toBeNull();
+		expect(container.querySelector('.text-neg')).toBeTruthy();
 	});
 });

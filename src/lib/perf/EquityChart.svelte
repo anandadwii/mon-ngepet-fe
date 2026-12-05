@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/ui/Loading.svelte';
 	import { Area, Axis, Chart, Points, Rule, Spline, Svg } from 'layerchart';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Equity } from '#lib/api/types.ts';
@@ -36,9 +37,9 @@
 </script>
 
 {#if error}
-	<p role="alert" class="text-fault-ink">{error}</p>
+	<p role="alert" class="text-fault">{error}</p>
 {:else if data && data.points.length === 0}
-	<p class="text-ink-muted">No resolved signals in this scope yet</p>
+	<p class="text-muted-foreground">No resolved signals in this scope yet</p>
 {:else if data}
 	{@const s = data.summary}
 	<div class="flex flex-col gap-6">
@@ -48,18 +49,18 @@
 			<Readout label="Longest losing streak" value={String(s.longest_losing_streak)} n={s.n} lowSample={s.low_sample} />
 		</div>
 
-		<div class="rounded-base p-4 shadow-inset-deep">
+		<div class="rounded-lg border p-4">
 			<div class="h-64" role="img" aria-label="Cumulative R per resolved signal, WIB dates">
 				<Chart data={pts} x="x" y="cum_r" yNice padding={{ left: 40, bottom: 24, top: 8, right: 8 }}>
 					<Svg>
 						<Axis placement="left" grid rule format={(v: number) => `${v}R`} />
 						<Axis placement="bottom" format={day} ticks={5} />
-						<Rule y={0} class="stroke-ink-muted" />
+						<Rule y={0} class="stroke-muted-foreground/60" />
 						{#each markers as m (m.config_id)}
-							<Rule x={m.x} class="stroke-violet" stroke-dasharray="4 4" />
+							<Rule x={m.x} class="stroke-primary-ink/50" stroke-dasharray="4 4" />
 						{/each}
-						<Spline class="stroke-violet-ink stroke-2" />
-						<Points r={3} class="fill-violet-ink" />
+						<Spline class="stroke-primary-ink stroke-2" />
+						<Points r={3} class="fill-primary-ink" />
 					</Svg>
 				</Chart>
 			</div>
@@ -67,18 +68,18 @@
 				<Chart data={pts} x="x" y="dd" yNice padding={{ left: 40, bottom: 8, top: 4, right: 8 }}>
 					<Svg>
 						<Axis placement="left" ticks={2} format={(v: number) => `${v}R`} />
-						<Area y0={() => 0} y1="dd" class="fill-loss-ink/25" />
+						<Area y0={() => 0} y1="dd" class="fill-neg/20" />
 					</Svg>
 				</Chart>
 			</div>
 		</div>
 		{#if markers.length}
-			<p class="text-sm text-ink-muted">
+			<p class="text-sm text-muted-foreground">
 				Config activations: {markers.map((m) => `#${m.config_id} · ${day(m.x)}`).join(', ')}
 			</p>
 		{/if}
-		<p class="text-sm text-ink-muted">Each point is one resolved signal; lines are straight, not smoothed.</p>
+		<p class="text-sm text-muted-foreground">Each point is one resolved signal; lines are straight, not smoothed.</p>
 	</div>
 {:else}
-	<p class="text-ink-muted">Loading…</p>
+	<Loading kind="chart" label="Loading equity curve" />
 {/if}

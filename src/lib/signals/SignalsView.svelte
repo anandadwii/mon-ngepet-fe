@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Loading from '#lib/ui/Loading.svelte';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
 	import type { Signal } from '#lib/api/types.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -76,20 +77,20 @@
 
 	<Card title="{filters.source}{filters.mode ? ` · ${filters.mode}` : ''}">
 		{#snippet meta()}
-			{#if rows.length}<span class="text-sm text-ink-muted">{rows.length}{cursor ? '+' : ''} shown</span>{/if}
+			{#if rows.length}<span class="text-sm text-muted-foreground">{rows.length}{cursor ? '+' : ''} shown</span>{/if}
 		{/snippet}
 		{#snippet actions()}
 			<div class="flex flex-col items-start gap-1 lg:items-end">
 				<Button onclick={exportCsv} disabledReason={exporting ? 'Preparing CSV…' : null}>Export CSV</Button>
-				{#if exportError}<p role="alert" class="text-sm text-fault-ink">{exportError}</p>{/if}
+				{#if exportError}<p role="alert" class="text-sm text-fault">{exportError}</p>{/if}
 			</div>
 		{/snippet}
 		{#if error}
-			<p role="alert" class="text-fault-ink">{error}</p>
+			<p role="alert" class="text-fault">{error}</p>
+		{:else if rows.length === 0 && loading}
+			<Loading kind="table" rows={8} label="Loading signals" />
 		{:else if rows.length === 0}
-			<p class="rounded-base p-5 text-ink-muted shadow-inset-sm">
-				{loading ? 'Loading signals…' : 'No signals match these filters.'}
-			</p>
+			<p class="rounded-lg border border-dashed p-5 text-sm text-muted-foreground">No signals match these filters.</p>
 		{:else}
 			<SignalTable {rows} />
 		{/if}

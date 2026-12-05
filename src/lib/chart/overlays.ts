@@ -1,14 +1,14 @@
 // Signal overlays for the Vela price chart. Canvas needs concrete colours, so these are
-// mid-tone token values readable on both the light and the dark clay.
+// mid-tones of the semantic tokens that clear 3:1 on both the light and the dark panel.
 import type { LineStyle, SerializedDrawing } from '@luxalgo/vela';
 import type { Signal } from '#lib/api/types.ts';
 import { signedR } from '#lib/format.ts';
 
 export const OVERLAY = {
-	pos: '#38B2AC', // teal
-	neg: '#C2554E', // brick, lifted for the dark surface
-	open: '#6C63FF', // violet
-	cancelled: '#8A93A3' // ink-muted
+	pos: '#2A9B7C', // pos
+	neg: '#CA564D', // neg
+	open: '#317DCA', // cobalt
+	cancelled: '#7A8189' // muted
 } as const;
 
 export type Overlay = {

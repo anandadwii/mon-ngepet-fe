@@ -11,7 +11,7 @@ describe('monthGrid', () => {
 });
 
 describe('dayFill', () => {
-	it('neutral at 0', () => expect(dayFill(0, 2)).toBe('var(--clay)'));
-	it('teal at the max', () => expect(dayFill(2, 2)).toContain('var(--teal) 60%'));
-	it('brick for losses', () => expect(dayFill(-1, 2)).toContain('var(--loss-ink) 30%'));
+	it('neutral at 0', () => expect(dayFill(0, 2)).toBe('var(--card)'));
+	it('positive at the max tint', () => expect(dayFill(2, 2)).toContain('var(--pos) 22%'));
+	it('negative scales with the loss', () => expect(dayFill(-1, 2)).toContain('var(--neg) 11%'));
 });
