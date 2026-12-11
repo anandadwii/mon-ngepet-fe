@@ -93,7 +93,7 @@ describe('performance summary', () => {
 		view('?source=bot-v4&mode=moderate&tab=modes');
 		const t = await screen.findByTestId('mode-compare');
 		const heads = [...t.querySelectorAll('thead th')].map((x) => x.textContent?.trim());
-		expect(heads).toEqual(['', 'safe', 'moderate', 'aggressive']);
+		expect(heads).toEqual(['Metric', 'safe', 'moderate', 'aggressive']);
 		expect(within(t).getByText('Valid → won')).toBeTruthy();
 	});
 

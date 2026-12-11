@@ -3,12 +3,13 @@
 	import type { Role, User } from '#lib/api/types.ts';
 	import { can } from '#lib/auth/can.ts';
 	import { fmtWib } from '#lib/format.ts';
+	import Badge from '#lib/ui/Badge.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Card from '#lib/ui/Card.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 
-	let { role }: { role: Role | undefined } = $props();
+	let { role, me }: { role: Role | undefined; me?: number } = $props();
 
 	const owner = $derived(can(role, 'team'));
 	let users = $state<User[]>([]);
@@ -100,11 +101,12 @@
 					{#each users as u (u.telegram_id)}
 						<tr
 							data-testid="user-{u.telegram_id}"
-							class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg p-4 border md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:last:border-b-0 md:p-0"
+							class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg p-4 border {u.active ? '' : 'text-muted-foreground'} md:table-row md:rounded-none md:border-x-0 md:border-t-0 md:last:border-b-0 md:p-0"
 						>
 							<td class="col-span-2 {cell} md:pl-0">
 								<span class="font-medium">{u.display_name}</span>
 								{#if u.username}<span class="text-muted-foreground">@{u.username}</span>{/if}
+								{#if u.telegram_id === me}<span class="ml-1"><Badge tone="neutral">You</Badge></span>{/if}
 								<span class="block text-muted-foreground md:hidden"
 									>{u.telegram_id} · {u.active ? 'Active' : 'Deactivated'} · added {fmtWib(u.created_at, 'date')}</span
 								>
@@ -120,11 +122,11 @@
 									options={ROLES}
 								/>
 							</td>
-							<td class="hidden {cell} {u.active ? '' : 'text-muted-foreground'}">
+							<td class="hidden {cell}">
 								{u.active ? 'Active' : 'Deactivated'}
 							</td>
 							<td class="hidden {cell}">{fmtWib(u.created_at, 'date')}</td>
-							<td class="row-start-2 justify-self-end {cell} md:pr-0 md:text-right">
+							<td class="row-start-2 justify-self-end text-foreground {cell} md:pr-0 md:text-right">
 								{#if u.active}
 									<Button onclick={() => (deactivating = u)}>Deactivate</Button>
 								{:else}

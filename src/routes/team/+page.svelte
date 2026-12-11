@@ -9,4 +9,4 @@
 <PageHeader title="Team">
 	{#snippet meta()}Telegram accounts that can sign in{/snippet}
 </PageHeader>
-<TeamView role={session.me?.role} />
+<TeamView role={session.me?.role} me={session.me?.telegram_id} />

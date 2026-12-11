@@ -85,13 +85,13 @@
 		{#if data.cells.every((c) => c.n === 0)}
 			<p class="text-muted-foreground">No signals in this scope yet</p>
 		{:else}
-			<div class="overflow-x-auto rounded-lg border p-2">
+			<div class="-mx-1 overflow-x-auto">
 				<table class="border-separate border-spacing-1 text-xs">
 					<caption class="sr-only">{DIM_LABEL[data.dim]}{data.dim2 ? ` by ${DIM_LABEL[data.dim2]}` : ''}</caption>
 					{#if data.dim2}
 						<thead>
 							<tr>
-								<th scope="col" class="px-2 text-left font-medium text-muted-foreground"
+								<th scope="col" class="pr-2 text-left font-medium text-muted-foreground"
 									>{DIM_LABEL[data.dim]} \ {DIM_LABEL[data.dim2]}</th
 								>
 								{#each grid.cols as c (c)}
@@ -102,7 +102,7 @@
 					{:else}
 						<thead>
 							<tr>
-								<th scope="col" class="px-2 text-left font-medium text-muted-foreground">{DIM_LABEL[data.dim]}</th>
+								<th scope="col" class="pr-2 text-left font-medium text-muted-foreground">{DIM_LABEL[data.dim]}</th>
 								<th scope="col" class="px-2 font-medium text-muted-foreground"
 									>{metric === 'win_rate' ? 'Win rate' : metric === 'total_r' ? 'Total R' : 'Expectancy'}</th
 								>
@@ -112,7 +112,7 @@
 					<tbody>
 						{#each grid.rows as r (r)}
 							<tr>
-								<th scope="row" class="px-2 text-left font-medium whitespace-nowrap">{keyLabel(data.dim, r)}</th>
+								<th scope="row" class="pr-2 text-left font-medium whitespace-nowrap">{keyLabel(data.dim, r)}</th>
 								{#each grid.cols as c (c)}
 									{@const cell = grid.at(r, c)}
 									{#if cell}

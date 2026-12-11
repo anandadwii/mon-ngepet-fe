@@ -69,13 +69,14 @@
 					data-testid="signal-{s.id}"
 					data-source={s.source}
 					data-changed={ch}
-					class="{ch ? 'settle-bg' : ''} relative grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg p-5 border md:grid-cols-[minmax(8rem,auto)_minmax(8rem,auto)_1fr_auto] md:gap-x-6 xl:table-row xl:rounded-none xl:border-x-0 xl:border-t-0 xl:last:border-b-0 xl:p-0"
+					class="{ch ? 'settle-bg' : ''} relative grid grid-cols-2 gap-x-4 gap-y-2.5 rounded-lg p-5 border transition-colors hover:bg-muted/60 md:grid-cols-[minmax(8rem,auto)_minmax(8rem,auto)_1fr_auto] md:gap-x-6 xl:table-row xl:rounded-none xl:border-x-0 xl:border-t-0 xl:last:border-b-0 xl:p-0"
 				>
-					<td class="col-span-2 pr-24 md:col-span-3 md:pr-0 xl:py-3.5 xl:pr-3 xl:pl-0 xl:align-middle">
-						<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+					<td class="col-span-2 md:col-span-3 xl:py-3.5 xl:pr-3 xl:pl-0 xl:align-middle">
+						<!-- phone: only this line shares its width with the status badge in the corner -->
+						<div class="flex flex-wrap items-center gap-x-3 gap-y-1 pr-24 md:pr-0">
 							<a
 								href="/signals/{s.id}"
-								class="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-medium text-primary-ink underline-offset-2 hover:underline">#{s.id}</a
+								class="-mx-1 -my-3 inline-flex min-h-11 items-center px-1 font-medium text-primary-ink underline-offset-2 after:absolute after:inset-0 after:content-[''] hover:underline">#{s.id}</a
 							>
 							<span class="inline-flex items-center gap-1 font-medium">
 								<Icon name={s.direction === 'long' ? 'up' : 'down'} class="size-3.5" />
@@ -83,13 +84,15 @@
 							</span>
 							{#if ch}<Badge tone="accent">{ch === 'new' ? 'New' : 'Updated'}</Badge>{/if}
 						</div>
-						<span class="mt-0.5 block text-muted-foreground"
-							>{s.source} · {s.mode}{s.engine ? ` · ${s.engine}` : ''}{s.config_id != null
-								? ` · cfg\u00a0#${s.config_id}`
-								: ''}<span class="xl:hidden">{` · ${age(s.created_at, nowMs)} ago`}</span></span
-						>
+						<span class="mt-0.5 flex flex-wrap gap-x-1 text-muted-foreground">
+							<span>{s.source}</span>
+							<span>· {s.mode}</span>
+							{#if s.engine}<span>· {s.engine}</span>{/if}
+							{#if s.config_id != null}<span>· cfg&nbsp;#{s.config_id}</span>{/if}
+							<span class="xl:hidden">· {age(s.created_at, nowMs)} ago</span>
+						</span>
 					</td>
-					<td class="absolute top-5 right-5 md:static md:col-start-4 md:row-start-1 md:justify-self-end xl:px-3 xl:py-3.5 xl:align-middle">
+					<td class="pointer-events-none absolute top-5 right-5 md:static md:col-start-4 md:row-start-1 md:justify-self-end xl:px-3 xl:py-3.5 xl:align-middle">
 						<Badge tone="neutral">{cap(s.status)}</Badge>
 					</td>
 					<td class="md:col-start-1 md:row-start-2 xl:px-3 xl:py-3.5 xl:text-right xl:align-middle"
@@ -100,7 +103,7 @@
 					>
 					<td class="col-span-2 flex items-baseline md:col-span-3 md:col-start-1 md:row-start-3 xl:table-cell xl:px-3 xl:py-3.5 xl:align-middle">
 						<span class={lbl}>TP</span>
-						<span class="inline-flex min-w-0 flex-wrap gap-x-3 gap-y-1">
+						<span class="relative inline-flex min-w-0 flex-wrap gap-x-3 gap-y-1">
 							{#each tps(s) as t (t.k)}
 								<span
 									class="inline-flex items-center gap-1 {t.hit ? 'font-medium text-pos' : ''}"
@@ -116,7 +119,7 @@
 					<td class="hidden whitespace-nowrap xl:table-cell xl:px-3 xl:py-3.5 xl:text-right xl:align-middle"
 						>{age(s.created_at, nowMs)}</td
 					>
-					<td class="col-span-2 pt-1.5 empty:hidden md:col-span-1 md:col-start-4 md:row-span-2 md:row-start-2 md:self-end md:justify-self-end md:pt-0 xl:empty:table-cell xl:py-3.5 xl:pr-0 xl:pl-3 xl:text-right xl:align-middle"
+					<td class="{act ? 'relative' : ''} col-span-2 pt-1.5 empty:hidden md:col-span-1 md:col-start-4 md:row-span-2 md:row-start-2 md:self-end md:justify-self-end md:pt-0 xl:empty:table-cell xl:py-3.5 xl:pr-0 xl:pl-3 xl:text-right xl:align-middle"
 						>{#if act === 'cancel'}
 							<CommandButton
 								label="Cancel"

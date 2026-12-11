@@ -81,14 +81,15 @@
 					<section aria-label={dayLabel(d.slots[0].time)}>
 						<h3 class="mb-3 text-base">{dayLabel(d.slots[0].time)}</h3>
 						<div class="overflow-x-auto rounded-lg p-4 bg-muted">
-							<table class="w-full text-sm">
+							<!-- sm+: fixed column widths so Actual / Consensus / Previous line up across the day tables -->
+							<table class="w-full text-sm sm:table-fixed">
 								<thead class="text-left text-xs text-muted-foreground">
 									<tr>
 										<th class="w-14 pb-2 font-medium">Time</th>
 										<th class="pb-2 font-medium">Event</th>
-										<th class="pb-2 text-right font-medium">Actual</th>
-										<th class="pb-2 text-right font-medium">Consensus</th>
-										<th class="hidden pb-2 text-right font-medium sm:table-cell">Previous</th>
+										<th class="pb-2 pl-3 text-right font-medium sm:w-28">Actual</th>
+										<th class="pb-2 pl-3 text-right font-medium sm:w-28">Consensus</th>
+										<th class="hidden pb-2 pl-3 text-right font-medium sm:table-cell sm:w-28">Previous</th>
 									</tr>
 								</thead>
 								{#each d.slots as s (s.time)}
@@ -99,9 +100,13 @@
 													{#if i === 0}{fmtWib(s.time, 'time')}{:else}<span class="sr-only">{fmtWib(s.time, 'time')}</span>{/if}
 												</td>
 												<td class="py-1.5 pr-3">{e.name}</td>
-												<td class="py-1.5 text-right font-medium whitespace-nowrap">{fmtValue(e.actual, e.unit)}</td>
-												<td class="py-1.5 text-right whitespace-nowrap">{fmtValue(e.consensus, e.unit)}</td>
-												<td class="hidden py-1.5 text-right whitespace-nowrap text-muted-foreground sm:table-cell"
+												<td class="py-1.5 pl-3 text-right whitespace-nowrap {e.actual === null ? 'text-muted-foreground' : 'font-medium'}"
+													>{fmtValue(e.actual, e.unit)}</td
+												>
+												<td class="py-1.5 pl-3 text-right whitespace-nowrap {e.consensus === null ? 'text-muted-foreground' : ''}"
+													>{fmtValue(e.consensus, e.unit)}</td
+												>
+												<td class="hidden py-1.5 pl-3 text-right whitespace-nowrap text-muted-foreground sm:table-cell"
 													>{fmtValue(e.previous, e.unit)}</td
 												>
 											</tr>

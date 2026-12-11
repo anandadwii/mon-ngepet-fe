@@ -24,15 +24,15 @@ describe('compareRows', () => {
 		]);
 	});
 	it('formats counts, R and ratios', () => {
-		expect(get('Signals')).toEqual({ metric: 'Signals', safe: '12', moderate: '–', aggressive: '30' });
+		expect(get('Signals')).toEqual({ metric: 'Signals', safe: '12', moderate: '—', aggressive: '30' });
 		expect(get('TP1').safe).toBe('4');
 		expect(get('TP3').safe).toBe('0');
 		expect(get('Total R').safe).toBe('+2.50R');
 		expect(get('Valid → won').safe).toBe('3/5 (60%)');
 		expect(get('Invalid → won').safe).toBe('0/1 (0%)');
-		expect(get('Valid → won').aggressive).toBe('–');
+		expect(get('Valid → won').aggressive).toBe('—');
 	});
-	it('a mode missing from the response is – everywhere', () => {
-		expect(out.every((r) => r.moderate === '–')).toBe(true);
+	it('a mode missing from the response is — everywhere', () => {
+		expect(out.every((r) => r.moderate === '—')).toBe(true);
 	});
 });

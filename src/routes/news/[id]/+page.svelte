@@ -79,11 +79,11 @@
 									<th class="pb-2 font-medium">Series</th>
 									<th class="pb-2 font-medium">Lean</th>
 									<th class="pb-2 text-right font-medium">Sum</th>
-									<th class="pb-2 pl-3 font-medium">Anchors</th>
+									<th class="pb-2 pl-6 font-medium">Anchors</th>
 									<th class="pb-2 text-right font-medium">Conf</th>
 									{#if graded}
 										<th class="pb-2 text-right font-medium">Surprise</th>
-										<th class="pb-2 text-center font-medium">Hit</th>
+										<th class="pb-2 pl-4 text-center font-medium">Hit</th>
 									{/if}
 								</tr>
 							</thead>
@@ -93,13 +93,15 @@
 										<td class="py-1.5 pr-3 whitespace-nowrap">{series}</td>
 										<td class="py-1.5 pr-3 font-medium whitespace-nowrap">{l.label}</td>
 										<td class="py-1.5 text-right whitespace-nowrap">{signed(l.sum, 2)}</td>
-										<td class="py-1.5 pl-3 whitespace-nowrap text-muted-foreground">{l.anchors}</td>
+										<td class="py-1.5 pl-6 whitespace-nowrap text-muted-foreground">{l.anchors}</td>
 										<td class="py-1.5 text-right whitespace-nowrap">{l.confidence}/10</td>
 										{#if graded}
-											<td class="py-1.5 text-right whitespace-nowrap">{l.surprise ?? '—'}</td>
-											<td class="py-1.5 text-center">
-												{#if l.hit === true}<span class="text-pos" aria-label="hit">✓</span>
-												{:else if l.hit === false}<span class="text-neg" aria-label="miss">✗</span>
+											<td class="py-1.5 text-right whitespace-nowrap {l.surprise == null ? 'text-muted-foreground' : ''}"
+												>{l.surprise == null ? '—' : String(l.surprise).replace(/^-/, '−')}</td
+											>
+											<td class="py-1.5 pl-4 text-center align-middle">
+												{#if l.hit === true}<span class="inline-flex align-middle text-pos" role="img" aria-label="hit"><Icon name="check" /></span>
+												{:else if l.hit === false}<span class="inline-flex align-middle text-neg" role="img" aria-label="miss"><Icon name="x" /></span>
 												{:else}<span class="text-muted-foreground" aria-label="no call">—</span>{/if}
 											</td>
 										{/if}

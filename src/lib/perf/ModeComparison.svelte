@@ -27,6 +27,16 @@
 
 	const low = $derived(new Set((data?.rows ?? []).filter((r) => r.metrics.low_sample).map((r) => r.key)));
 	const rows = $derived(data ? compareRows(data.rows) : []);
+	// R rows carry gain/loss color like the summary table; under-n modes stay muted, empty values always are
+	const R_ROWS = new Set(['Total R', 'Total R (v3 rule)', 'Expectancy R']);
+	const ink = (metric: string, m: string, v: string) =>
+		low.has(m) || v === '—'
+			? 'text-muted-foreground'
+			: R_ROWS.has(metric) && v.startsWith('+')
+				? 'text-pos'
+				: R_ROWS.has(metric) && v.startsWith('−')
+					? 'text-neg'
+					: '';
 </script>
 
 {#if scope.source !== 'bot-v4'}
@@ -41,11 +51,12 @@
 				: ''}
 		</p>
 		<div class="overflow-x-auto">
-			<table class="w-full min-w-[28rem] text-sm" data-testid="mode-compare">
+			<!-- capped so a metric and its values stay within one eye movement on wide screens -->
+			<table class="w-full max-w-3xl min-w-[28rem] text-sm" data-testid="mode-compare">
 				<thead>
 					<tr class="text-left text-muted-foreground">
-						<th class="px-3 pb-3 pl-0 font-medium"></th>
-						{#each MODES as m (m)}<th class="px-3 pb-3 text-right font-medium">{m}</th>{/each}
+						<th class="px-3 pb-3 pl-0 font-medium"><span class="sr-only">Metric</span></th>
+						{#each MODES as m (m)}<th class="px-3 pb-3 text-right font-medium last:pr-0">{m}</th>{/each}
 					</tr>
 				</thead>
 				<tbody>
@@ -53,7 +64,7 @@
 						<tr class="border-t border-border">
 							<th scope="row" class="py-2.5 pr-3 text-left font-medium">{r.metric}</th>
 							{#each MODES as m (m)}
-								<td class="px-3 py-2.5 text-right tabular-nums {low.has(m) ? 'text-muted-foreground' : ''}">{r[m]}</td>
+								<td class="px-3 py-2.5 text-right tabular-nums last:pr-0 {ink(r.metric, m, r[m])}">{r[m]}</td>
 							{/each}
 						</tr>
 					{/each}
