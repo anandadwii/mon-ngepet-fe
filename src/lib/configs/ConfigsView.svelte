@@ -1,12 +1,13 @@
 <script lang="ts">
 	import Loading from '#lib/ui/Loading.svelte';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
-	import type { ConfigList, Role, Status } from '#lib/api/types.ts';
+	import type { ConfigList, Role, RuntimeConfigList, Status } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
 	import { botDown } from '#lib/live/status.ts';
 	import Card from '#lib/ui/Card.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import ConfigCard from './ConfigCard.svelte';
+	import RuntimeConfigCard from './RuntimeConfigCard.svelte';
 	import DiffList from './DiffList.svelte';
 	import ProposeForm from './ProposeForm.svelte';
 	import { roleReason } from '#lib/auth/can.ts';
@@ -22,16 +23,19 @@
 	const version = $derived<'v3' | 'v4'>(url.searchParams.get('v') === 'v3' ? 'v3' : 'v4');
 	let list = $state<ConfigList | null>(null);
 	let status = $state<Status | null>(null);
+	let runtime = $state<RuntimeConfigList | null>(null);
 	let error = $state<string | null>(null);
 
 	async function load(v: 'v3' | 'v4') {
 		try {
-			const [l, s] = await Promise.all([
+			const [l, s, r] = await Promise.all([
 				unwrap(api.GET('/configs', { params: { query: { version: v } } })),
-				unwrap(api.GET('/status'))
+				unwrap(api.GET('/status')),
+				unwrap(api.GET('/configs/runtime'))
 			]);
 			list = l;
 			status = s;
+			runtime = r;
 			error = null;
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Failed to load';
@@ -69,6 +73,9 @@
 	{#if error}
 		<p role="alert" class="text-fault">{error}</p>
 	{:else if list && list.version === version}
+		{#if version === 'v4' && runtime}
+			<RuntimeConfigCard data={runtime} {role} botDown={down} feed={status?.v4.heartbeat?.payload.feed} onchange={() => load(version)} />
+		{/if}
 		{#each list.modes as g (g.mode)}
 			<Card title="{version} · {g.mode}">
 				{#snippet actions()}

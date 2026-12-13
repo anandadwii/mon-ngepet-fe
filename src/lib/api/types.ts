@@ -52,3 +52,6 @@ export type BriefSummary = Schemas['BriefSummary'];
 export type Brief = Schemas['Brief'];
 export type Lean = Schemas['Lean'];
 export type Reaction = Schemas['Reaction'];
+export type RuntimeConfig = Schemas['RuntimeConfig'];
+export type RuntimeConfigList = Schemas['RuntimeConfigList'];
+export type FeedState = Schemas['FeedState'];

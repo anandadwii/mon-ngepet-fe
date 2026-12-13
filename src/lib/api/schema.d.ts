@@ -70,8 +70,8 @@ export interface paths {
         };
         /**
          * Live board status (bot v4 heartbeat + desired settings, bot v3 last signals)
-         * @description The heartbeat payload is the bot's own JSON minus `editable` and `locked`
-         *     (those come from `GET /configs/v4/editable`). `stale` is true when
+         * @description The heartbeat payload is the bot's own JSON minus `editable`, `locked`
+         *     (those come from `GET /configs/v4/editable`) and `runtime_editable` (`GET /configs/runtime`). `stale` is true when
          *     `server_time − heartbeat.at > 180 s`. `settings` is the desired state from
          *     `bot_settings`; the heartbeat is the running state. The UI flags a mismatch that lasts
          *     longer than one tick (compare against `settings.updated_at`).
@@ -360,6 +360,26 @@ export interface paths {
          *     The UI uses `proposed[0]` to warn before proposing. v3 is read-only.
          */
         get: operations["listConfigs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/configs/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Global v4 runtime config (feed chain, session clock)
+         * @description The active row, the proposed rows with their diff versus the active one, and the editable descriptor.
+         */
+        get: operations["getRuntimeConfigs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -661,10 +681,14 @@ export interface components {
             /** @enum {string} */
             active: "primary" | "backup";
             /**
-             * @description `biquote` (primary) or `ctrader` (backup)
-             * @example biquote
+             * @description Provider currently serving the bot (`exness`, `biquote`, `ctrader`).
+             * @example exness
              */
             provider: string;
+            /** @description Ordered provider chain from the active runtime config. Absent from bots before 2026-12-13. */
+            chain?: string[];
+            /** @description Active `RuntimeConfig` id the bot is running. Absent from bots before 2026-12-13. */
+            runtime_config_id?: number | null;
             /**
              * Format: date-time
              * @description Last real failover switch.
@@ -1131,7 +1155,7 @@ export interface components {
             locked: string[];
         };
         /** @enum {string} */
-        CommandType: "pause" | "resume" | "cancel" | "set_forward_mode" | "set_muted" | "propose" | "activate" | "reject";
+        CommandType: "pause" | "resume" | "cancel" | "set_forward_mode" | "set_muted" | "propose" | "activate" | "reject" | "propose_runtime" | "activate_runtime" | "reject_runtime";
         /** @enum {string} */
         CommandStatus: "queued" | "done" | "failed" | "expired";
         EmptyArgs: Record<string, never>;
@@ -1154,10 +1178,17 @@ export interface components {
             value: unknown;
             rationale: string;
         };
+        ProposeRuntimeArgs: {
+            /** @description One dotted path from `GET /configs/runtime` `editable`. */
+            path: string;
+            /** @description Any JSON value matching the path's descriptor. */
+            value: unknown;
+            rationale: string;
+        };
         ConfigIdArgs: {
             config_id: number;
         };
-        CommandRequest: components["schemas"]["PauseRequest"] | components["schemas"]["ResumeRequest"] | components["schemas"]["CancelRequest"] | components["schemas"]["ForwardModeRequest"] | components["schemas"]["MutedRequest"] | components["schemas"]["ProposeRequest"] | components["schemas"]["ActivateRequest"] | components["schemas"]["RejectRequest"];
+        CommandRequest: components["schemas"]["PauseRequest"] | components["schemas"]["ResumeRequest"] | components["schemas"]["CancelRequest"] | components["schemas"]["ForwardModeRequest"] | components["schemas"]["MutedRequest"] | components["schemas"]["ProposeRequest"] | components["schemas"]["ActivateRequest"] | components["schemas"]["RejectRequest"] | components["schemas"]["ProposeRuntimeRequest"] | components["schemas"]["ActivateRuntimeRequest"] | components["schemas"]["RejectRuntimeRequest"];
         PauseRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1221,6 +1252,60 @@ export interface components {
              */
             type: "reject";
             args: components["schemas"]["ConfigIdArgs"];
+        };
+        /** @description Operator. Proposes one change to the global runtime config (a new `proposed` row). */
+        ProposeRuntimeRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "propose_runtime";
+            args: components["schemas"]["ProposeRuntimeArgs"];
+        };
+        /** @description Owner. */
+        ActivateRuntimeRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "activate_runtime";
+            args: components["schemas"]["ConfigIdArgs"];
+        };
+        /** @description Owner. */
+        RejectRuntimeRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reject_runtime";
+            args: components["schemas"]["ConfigIdArgs"];
+        };
+        /** @description One row of the global (not per-mode) v4 runtime config, `journal.v4_runtime_config`. */
+        RuntimeConfig: {
+            id: number;
+            /** @enum {string} */
+            status: "proposed" | "active" | "retired" | "rejected";
+            parent_id: number | null;
+            created_by: string;
+            rationale: string | null;
+            /** @description Feed chain and session clock. */
+            params: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            activated_at: string | null;
+            /** @description Proposed rows: change versus the active params. Always empty for the active row. */
+            diff: components["schemas"]["DiffEntry"][];
+        };
+        RuntimeConfigList: {
+            active: components["schemas"]["RuntimeConfig"] | null;
+            proposed: components["schemas"]["RuntimeConfig"][];
+            /** @description Editable-key descriptor from the bot heartbeat (`runtime_editable`); `{}` when the bot has not published one. */
+            editable: {
+                [key: string]: components["schemas"]["EditableKey"];
+            };
         };
         /**
          * @description `message` is the bot's own text (Indonesian), shown verbatim. Type-specific extras:
@@ -1286,13 +1371,17 @@ export interface components {
             tf: components["schemas"]["Timeframe"];
             bars: components["schemas"]["Bar"][];
             forming: components["schemas"]["Bar"] | null;
-            /** @enum {string} */
-            source: "biquote" | "recording";
+            /**
+             * @description Live source (`MARKET_SOURCE`, bid for exness, mid for biquote), or `recording` if any returned bar came from a bot recording.
+             * @enum {string}
+             */
+            source: "exness" | "biquote" | "recording";
         };
         StreamBarEvent: {
             tf: components["schemas"]["Timeframe"];
             bar: components["schemas"]["Bar"];
         };
+        /** @description With the Exness source `state` is `closed` when no tick arrived for 120 s (weekend, daily break) and `open` again on the next tick. */
         StreamMarketEvent: {
             /** @enum {string} */
             state: "open" | "closed";
@@ -1604,8 +1693,13 @@ export interface operations {
                      *           "stale": false,
                      *           "payload": {
                      *             "feed": {
+                     *               "provider": "exness",
                      *               "active": "primary",
-                     *               "provider": "biquote",
+                     *               "chain": [
+                     *                 "exness",
+                     *                 "biquote"
+                     *               ],
+                     *               "runtime_config_id": 1,
                      *               "switched_at": null
                      *             },
                      *             "paused": false,
@@ -2417,6 +2511,27 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getRuntimeConfigs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeConfigList"];
+                };
+            };
             401: components["responses"]["Unauthenticated"];
         };
     };

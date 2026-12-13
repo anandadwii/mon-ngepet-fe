@@ -114,8 +114,8 @@ paths:
       operationId: getStatus
       summary: Live board status (bot v4 heartbeat + desired settings, bot v3 last signals)
       description: |
-        The heartbeat payload is the bot's own JSON minus `editable` and `locked`
-        (those come from `GET /configs/v4/editable`). `stale` is true when
+        The heartbeat payload is the bot's own JSON minus `editable`, `locked`
+        (those come from `GET /configs/v4/editable`) and `runtime_editable` (`GET /configs/runtime`). `stale` is true when
         `server_time − heartbeat.at > 180 s`. `settings` is the desired state from
         `bot_settings`; the heartbeat is the running state. The UI flags a mismatch that lasts
         longer than one tick (compare against `settings.updated_at`).
@@ -135,7 +135,7 @@ paths:
                     age_s: 27
                     stale: false
                     payload:
-                      feed: { active: primary, provider: biquote, switched_at: null }
+                      feed: { provider: exness, active: primary, chain: [exness, biquote], runtime_config_id: 1, switched_at: null }
                       paused: false
                       forward_mode: moderate
                       modes:
@@ -656,6 +656,21 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ConfigList' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /configs/runtime:
+    get:
+      tags: [configs]
+      operationId: getRuntimeConfigs
+      summary: Global v4 runtime config (feed chain, session clock)
+      description: The active row, the proposed rows with their diff versus the active one, and the editable descriptor.
+      x-min-role: viewer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RuntimeConfigList' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
   /configs/v4/editable:
@@ -1268,7 +1283,12 @@ components:
       required: [active, provider, switched_at]
       properties:
         active: { type: string, enum: [primary, backup] }
-        provider: { type: string, description: '`biquote` (primary) or `ctrader` (backup)', example: biquote }
+        provider: { type: string, description: 'Provider currently serving the bot (`exness`, `biquote`, `ctrader`).', example: exness }
+        chain:
+          type: array
+          items: { type: string }
+          description: 'Ordered provider chain from the active runtime config. Absent from bots before 2026-12-13.'
+        runtime_config_id: { type: [integer, 'null'], description: 'Active `RuntimeConfig` id the bot is running. Absent from bots before 2026-12-13.' }
         switched_at: { type: [string, 'null'], format: date-time, description: Last real failover switch. }
     ModeRuntime:
       type: object
@@ -1839,7 +1859,7 @@ components:
     # ------------------------------------------------------------ commands
     CommandType:
       type: string
-      enum: [pause, resume, cancel, set_forward_mode, set_muted, propose, activate, reject]
+      enum: [pause, resume, cancel, set_forward_mode, set_muted, propose, activate, reject, propose_runtime, activate_runtime, reject_runtime]
     CommandStatus:
       type: string
       enum: [queued, done, failed, expired]
@@ -1874,6 +1894,14 @@ components:
         path: { type: string, description: 'One dotted path from the editable descriptor.' }
         value: { description: Any JSON value matching the path's descriptor. }
         rationale: { type: string, minLength: 1, maxLength: 500 }
+    ProposeRuntimeArgs:
+      type: object
+      required: [path, value, rationale]
+      additionalProperties: false
+      properties:
+        path: { type: string, description: 'One dotted path from `GET /configs/runtime` `editable`.' }
+        value: { description: Any JSON value matching the path's descriptor. }
+        rationale: { type: string, minLength: 1, maxLength: 500 }
     ConfigIdArgs:
       type: object
       required: [config_id]
@@ -1890,6 +1918,9 @@ components:
         - $ref: '#/components/schemas/ProposeRequest'
         - $ref: '#/components/schemas/ActivateRequest'
         - $ref: '#/components/schemas/RejectRequest'
+        - $ref: '#/components/schemas/ProposeRuntimeRequest'
+        - $ref: '#/components/schemas/ActivateRuntimeRequest'
+        - $ref: '#/components/schemas/RejectRuntimeRequest'
       discriminator:
         propertyName: type
         mapping:
@@ -1901,6 +1932,9 @@ components:
           propose: '#/components/schemas/ProposeRequest'
           activate: '#/components/schemas/ActivateRequest'
           reject: '#/components/schemas/RejectRequest'
+          propose_runtime: '#/components/schemas/ProposeRuntimeRequest'
+          activate_runtime: '#/components/schemas/ActivateRuntimeRequest'
+          reject_runtime: '#/components/schemas/RejectRuntimeRequest'
     PauseRequest:
       type: object
       required: [type, args]
@@ -1949,6 +1983,56 @@ components:
       properties:
         type: { type: string, const: reject }
         args: { $ref: '#/components/schemas/ConfigIdArgs' }
+    ProposeRuntimeRequest:
+      type: object
+      description: Operator. Proposes one change to the global runtime config (a new `proposed` row).
+      required: [type, args]
+      properties:
+        type: { type: string, const: propose_runtime }
+        args: { $ref: '#/components/schemas/ProposeRuntimeArgs' }
+    ActivateRuntimeRequest:
+      type: object
+      description: Owner.
+      required: [type, args]
+      properties:
+        type: { type: string, const: activate_runtime }
+        args: { $ref: '#/components/schemas/ConfigIdArgs' }
+    RejectRuntimeRequest:
+      type: object
+      description: Owner.
+      required: [type, args]
+      properties:
+        type: { type: string, const: reject_runtime }
+        args: { $ref: '#/components/schemas/ConfigIdArgs' }
+    RuntimeConfig:
+      type: object
+      description: One row of the global (not per-mode) v4 runtime config, `journal.v4_runtime_config`.
+      required: [id, status, parent_id, created_by, rationale, params, created_at, activated_at, diff]
+      properties:
+        id: { type: integer }
+        status: { type: string, enum: [proposed, active, retired, rejected] }
+        parent_id: { type: [integer, 'null'] }
+        created_by: { type: string }
+        rationale: { type: [string, 'null'] }
+        params: { type: object, additionalProperties: true, description: 'Feed chain and session clock.' }
+        created_at: { type: string, format: date-time }
+        activated_at: { type: [string, 'null'], format: date-time }
+        diff:
+          type: array
+          items: { $ref: '#/components/schemas/DiffEntry' }
+          description: 'Proposed rows: change versus the active params. Always empty for the active row.'
+    RuntimeConfigList:
+      type: object
+      required: [active, proposed, editable]
+      properties:
+        active: { oneOf: [{ $ref: '#/components/schemas/RuntimeConfig' }, { type: 'null' }] }
+        proposed:
+          type: array
+          items: { $ref: '#/components/schemas/RuntimeConfig' }
+        editable:
+          type: object
+          description: 'Editable-key descriptor from the bot heartbeat (`runtime_editable`); `{}` when the bot has not published one.'
+          additionalProperties: { $ref: '#/components/schemas/EditableKey' }
     CommandResult:
       type: object
       description: |
@@ -2034,7 +2118,7 @@ components:
           oneOf:
             - { $ref: '#/components/schemas/Bar' }
             - { type: 'null' }
-        source: { type: string, enum: [biquote, recording] }
+        source: { type: string, enum: [exness, biquote, recording], description: 'Live source (`MARKET_SOURCE`, bid for exness, mid for biquote), or `recording` if any returned bar came from a bot recording.' }
     StreamBarEvent:
       type: object
       required: [tf, bar]
@@ -2047,6 +2131,7 @@ components:
       properties:
         state: { type: string, enum: [open, closed] }
         stale: { type: boolean, description: No tick for longer than expected while the market is open. }
+      description: 'With the Exness source `state` is `closed` when no tick arrived for 120 s (weekend, daily break) and `open` again on the next tick.'
     StreamFeedEvent:
       type: object
       required: [feed, heartbeat_at, stale]

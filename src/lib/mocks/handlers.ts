@@ -47,7 +47,10 @@ const CMD_ROLE: Record<Command['type'], Role> = {
 	set_forward_mode: 'owner',
 	set_muted: 'owner',
 	activate: 'owner',
-	reject: 'owner'
+	reject: 'owner',
+	propose_runtime: 'operator',
+	activate_runtime: 'owner',
+	reject_runtime: 'owner'
 };
 
 const nowIso = () => new Date(Date.now()).toISOString();
@@ -608,6 +611,26 @@ export const handlers = [
 	}),
 
 	// configs
+	http.get(`${B}/configs/runtime`, () => {
+		const g = gate('viewer');
+		if (g instanceof Response) return g;
+		return HttpResponse.json({
+			active: {
+				id: 1, status: 'active', parent_id: null, created_by: 'seed', rationale: null, created_at: '2026-12-13T00:00:00Z', activated_at: '2026-12-13T00:00:00Z', diff: [],
+				params: {
+					feed: { chain: ['exness', 'biquote'], probeMs: 300000 },
+					session: { tz: 'America/New_York', breakStart: '17:00', breakEnd: '18:05', fridayCutoff: '16:30' }
+				}
+			},
+			proposed: [],
+			editable: {
+				'feed.chain': { kind: 'orderedSubset', options: ['exness', 'biquote', 'ctrader'] },
+				'feed.probeMs': { kind: 'int', lo: 60000, hi: 3600000 },
+				'session.tz': { kind: 'enum', options: ['America/New_York', 'UTC'] },
+				'session.breakStart': { kind: 'time' }
+			}
+		});
+	}),
 	http.get(`${B}/configs/v4/editable`, () => {
 		const g = gate('viewer');
 		if (g instanceof Response) return g;

@@ -261,6 +261,10 @@ function run(c: Command, name: string): Result {
 				diff: diffLines(active.params, params)
 			};
 		}
+		case 'propose_runtime':
+		case 'activate_runtime':
+		case 'reject_runtime':
+			return { message: 'mock: runtime command diterima' };
 		case 'activate': {
 			const id = Number(args.config_id);
 			const row = v4.find((r) => r.id === id && r.status === 'proposed');
