@@ -1,8 +1,5 @@
 import type { EditableKey } from '#lib/api/types.ts';
 
-/** The bot's runtime descriptor adds kinds the generated EditableKey enum does not list yet. */
-export type RtKey = Omit<EditableKey, 'kind'> & { kind: EditableKey['kind'] | 'symbol' | 'time' | 'orderedSubset' };
-
 const SYMBOL = /^[A-Za-z0-9._]{3,20}$/;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -10,7 +7,7 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
  * Parses a form value like the bot's parseValue + BOUNDS (bot/src/v4/runtime.js). UX only: the bot's
  * refusal is the authority. Throws an Error with a user-facing message.
  */
-export function toProposeArgs(path: string, raw: unknown, editable: Record<string, RtKey>): { path: string; value: unknown } {
+export function toProposeArgs(path: string, raw: unknown, editable: Record<string, EditableKey>): { path: string; value: unknown } {
 	const d = editable[path];
 	if (!d) throw new Error(`${path} is not editable`);
 	const s = String(raw ?? '').trim();

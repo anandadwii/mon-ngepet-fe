@@ -1137,13 +1137,17 @@ export interface components {
             modes: components["schemas"]["ConfigModeGroup"][];
         };
         EditableKey: {
-            /** @enum {string} */
-            kind: "num" | "int" | "bool" | "enum" | "subset" | "permutation" | "exit";
+            /**
+             * @description Value shape. Runtime-config kinds: `symbol` is an instrument symbol string,
+             *     `time` is an `HH:MM` clock time string, `orderedSubset` is an ordered, duplicate-free subset of `options` (e.g. the feed chain).
+             * @enum {string}
+             */
+            kind: "num" | "int" | "bool" | "enum" | "subset" | "permutation" | "exit" | "symbol" | "time" | "orderedSubset";
             /** @description num/int */
             lo?: number;
             /** @description num/int */
             hi?: number;
-            /** @description enum (each option is a JSON value, may be an array), subset, permutation. */
+            /** @description enum (each option is a JSON value, may be an array), subset, permutation, orderedSubset. */
             options?: unknown[];
         };
         EditableDescriptor: {

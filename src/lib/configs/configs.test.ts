@@ -1,7 +1,9 @@
 import { render, screen } from '@testing-library/svelte';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { Role } from '#lib/api/types.ts';
 import { buildFixtures } from '#lib/mocks/fixtures.ts';
+import { server } from '#lib/mocks/server.ts';
 import { mock } from '#lib/mocks/state.ts';
 import ConfigsView from './ConfigsView.svelte';
 import DiffList from './DiffList.svelte';
@@ -41,6 +43,12 @@ describe('configs page', () => {
 		const b = await screen.findByRole('button', { name: 'Activate' });
 		expect((b as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
 		expect(reasonOf(b)).toBe('Requires owner');
+	});
+	it('runtime endpoint failing still renders the mode configs', async () => {
+		server.use(http.get(/\/configs\/runtime$/, () => HttpResponse.json({ error: { code: 'internal', message: 'boom' } }, { status: 503 })));
+		view('owner');
+		expect(await screen.findByRole('button', { name: 'Activate' })).toBeTruthy();
+		expect(screen.getByText('Runtime config unavailable')).toBeTruthy();
 	});
 	it('stale bot disables Activate for the owner', async () => {
 		mock.stale = true;

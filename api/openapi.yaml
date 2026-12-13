@@ -1837,12 +1837,17 @@ components:
       type: object
       required: [kind]
       properties:
-        kind: { type: string, enum: [num, int, bool, enum, subset, permutation, exit] }
+        kind:
+          type: string
+          enum: [num, int, bool, enum, subset, permutation, exit, symbol, time, orderedSubset]
+          description: |
+            Value shape. Runtime-config kinds: `symbol` is an instrument symbol string,
+            `time` is an `HH:MM` clock time string, `orderedSubset` is an ordered, duplicate-free subset of `options` (e.g. the feed chain).
         lo: { type: number, description: num/int }
         hi: { type: number, description: num/int }
         options:
           type: array
-          description: enum (each option is a JSON value, may be an array), subset, permutation.
+          description: enum (each option is a JSON value, may be an array), subset, permutation, orderedSubset.
           items: {}
     EditableDescriptor:
       type: object

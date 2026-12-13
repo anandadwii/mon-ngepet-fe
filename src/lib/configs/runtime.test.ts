@@ -2,9 +2,10 @@ import { render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import type { RuntimeConfig } from '#lib/api/types.ts';
 import RuntimeConfigCard from './RuntimeConfigCard.svelte';
-import { toProposeArgs, type RtKey } from './runtime.ts';
+import type { EditableKey } from '#lib/api/types.ts';
+import { toProposeArgs } from './runtime.ts';
 
-const editable: Record<string, RtKey> = {
+const editable: Record<string, EditableKey> = {
 	'feed.chain': { kind: 'orderedSubset', options: ['exness', 'biquote', 'ctrader'] },
 	'feed.exness.symbol': { kind: 'symbol' },
 	'feed.exness.priceType': { kind: 'enum', options: ['bid', 'ask'] },
@@ -43,7 +44,7 @@ const cfg = (o: Partial<RuntimeConfig>): RuntimeConfig => ({
 const data = {
 	active: cfg({}),
 	proposed: [cfg({ id: 2, status: 'proposed', parent_id: 1, diff: [{ path: 'session.tz', op: 'changed', old: 'UTC', new: 'America/New_York' }] })],
-	editable: editable as never
+	editable
 };
 
 describe('RuntimeConfigCard', () => {
@@ -52,6 +53,14 @@ describe('RuntimeConfigCard', () => {
 		expect(screen.getByText('#1')).toBeTruthy();
 		expect((screen.getByRole('button', { name: 'Propose a change' }) as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
 		expect((screen.getByRole('button', { name: 'Activate' }) as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
+		expect((screen.getByRole('button', { name: 'Reject' }) as HTMLButtonElement).getAttribute('aria-disabled')).toBe('true');
+	});
+	it('operator can propose, cannot activate or reject', () => {
+		render(RuntimeConfigCard, { data, role: 'operator', botDown: false, feed: null, onchange: () => {} });
+		const dis = (n: string) => (screen.getByRole('button', { name: n }) as HTMLButtonElement).getAttribute('aria-disabled');
+		expect(dis('Propose a change')).not.toBe('true');
+		expect(dis('Activate')).toBe('true');
+		expect(dis('Reject')).toBe('true');
 	});
 	it('owner can activate', () => {
 		render(RuntimeConfigCard, { data, role: 'owner', botDown: false, feed: { provider: 'exness', active: 'primary', switched_at: null }, onchange: () => {} });

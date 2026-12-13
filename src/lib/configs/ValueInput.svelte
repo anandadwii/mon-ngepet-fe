@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Select from '#lib/ui/Select.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
-	import type { RtKey } from './runtime.ts';
+	import type { EditableKey } from '#lib/api/types.ts';
 	import ExitLadderEditor from './ExitLadderEditor.svelte';
 	import { optionLabel, type ExitValue } from './propose.ts';
 
@@ -11,7 +11,7 @@
 		onchange,
 		label,
 		disabled = false
-	}: { descriptor: RtKey; value: unknown; onchange: (v: unknown) => void; label: string; disabled?: boolean } = $props();
+	}: { descriptor: EditableKey; value: unknown; onchange: (v: unknown) => void; label: string; disabled?: boolean } = $props();
 
 	const id = $props.id();
 	const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

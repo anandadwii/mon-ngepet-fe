@@ -31,7 +31,7 @@
 			const [l, s, r] = await Promise.all([
 				unwrap(api.GET('/configs', { params: { query: { version: v } } })),
 				unwrap(api.GET('/status')),
-				unwrap(api.GET('/configs/runtime'))
+				unwrap(api.GET('/configs/runtime')).catch(() => null) // an old BE or a 503 must not hide the mode configs
 			]);
 			list = l;
 			status = s;
@@ -73,8 +73,12 @@
 	{#if error}
 		<p role="alert" class="text-fault">{error}</p>
 	{:else if list && list.version === version}
-		{#if version === 'v4' && runtime}
-			<RuntimeConfigCard data={runtime} {role} botDown={down} feed={status?.v4.heartbeat?.payload.feed} onchange={() => load(version)} />
+		{#if version === 'v4'}
+			{#if runtime}
+				<RuntimeConfigCard data={runtime} {role} botDown={down} feed={status?.v4.heartbeat?.payload.feed} onchange={() => load(version)} />
+			{:else}
+				<p class="rounded-lg bg-muted px-4 py-3 text-sm">Runtime config unavailable</p>
+			{/if}
 		{/if}
 		{#each list.modes as g (g.mode)}
 			<Card title="{version} · {g.mode}">

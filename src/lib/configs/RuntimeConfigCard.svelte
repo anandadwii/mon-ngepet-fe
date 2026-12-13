@@ -8,7 +8,7 @@
 	import Card from '#lib/ui/Card.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import DiffList from './DiffList.svelte';
-	import { toProposeArgs, type RtKey } from './runtime.ts';
+	import { toProposeArgs } from './runtime.ts';
 	import { getPath, fmtValue } from './summary.ts';
 	import ValueInput from './ValueInput.svelte';
 
@@ -20,7 +20,7 @@
 		onchange
 	}: { data: RuntimeConfigList; role: Role | undefined; botDown: boolean; feed?: FeedState | null; onchange: () => void } = $props();
 
-	const editable = $derived(data.editable as unknown as Record<string, RtKey>);
+	const editable = $derived(data.editable);
 	const paths = $derived(Object.keys(editable));
 	const active = $derived(data.active);
 	const chain = $derived((getPath(active?.params ?? {}, 'feed.chain') as string[] | undefined) ?? []);
