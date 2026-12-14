@@ -2,6 +2,7 @@
 import type { Command, Mode, Role, SignalDetail } from '#lib/api/types.ts';
 import { signedR } from '#lib/format.ts';
 import { buildFixtures, type MockDb } from './fixtures.ts';
+import { sizingError } from '#lib/configs/execution.ts';
 import { jsonDiff } from './metrics.ts';
 import { barAt, TF_SEC } from './bars.ts';
 
@@ -32,7 +33,11 @@ function load(): MockState {
 	if (persist) {
 		try {
 			const raw = localStorage.getItem(KEY);
-			if (raw) return { ...fresh(), ...JSON.parse(raw) };
+			if (raw) {
+				const f = fresh();
+				const saved = JSON.parse(raw);
+				return { ...f, ...saved, db: { ...f.db, ...saved.db } }; // keep keys added since it was saved
+			}
 		} catch {
 			/* storage blocked or corrupt */
 		}
@@ -265,6 +270,27 @@ function run(c: Command, name: string): Result {
 		case 'activate_runtime':
 		case 'reject_runtime':
 			return { message: 'mock: runtime command diterima' };
+		case 'set_allow_trade':
+			mock.db.trade = { ...mock.db.trade, allow_trade: args.on === true, updated_at: nowIso(), updated_by: by };
+			return { message: `Trading ${args.on === true ? 'aktif' : 'dimatikan'}.` };
+		case 'set_execute': {
+			const mode = args.mode as Mode;
+			const rest = mock.db.trade.execute_modes.filter((m) => m !== mode);
+			mock.db.trade = {
+				...mock.db.trade,
+				execute_modes: args.on === true ? MODES_ORDER.filter((m) => m === mode || rest.includes(m)) : rest,
+				updated_at: nowIso(),
+				updated_by: by
+			};
+			return { message: `Eksekusi ${mode} ${args.on === true ? 'aktif' : 'dimatikan'}.` };
+		}
+		case 'set_sizing': {
+			const kind = args.kind as 'fixed' | 'riskPct';
+			const err = sizingError({ kind, value: Number(args.value) }, 1);
+			if (err) throw new Refusal(err);
+			mock.db.trade = { ...mock.db.trade, sizing: { kind, value: Number(args.value) }, updated_at: nowIso(), updated_by: by };
+			return { message: `Sizing: ${kind === 'fixed' ? `${args.value} lot` : `risk ${args.value}%`}.` };
+		}
 		case 'activate': {
 			const id = Number(args.config_id);
 			const row = v4.find((r) => r.id === id && r.status === 'proposed');

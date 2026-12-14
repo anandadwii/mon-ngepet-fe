@@ -55,3 +55,7 @@ export type Reaction = Schemas['Reaction'];
 export type RuntimeConfig = Schemas['RuntimeConfig'];
 export type RuntimeConfigList = Schemas['RuntimeConfigList'];
 export type FeedState = Schemas['FeedState'];
+export type Execution = Schemas['Execution'];
+export type ExecutionEvent = Schemas['ExecutionEvent'];
+export type TradeSwitch = Schemas['TradeSwitch'];
+export type Sizing = Schemas['Sizing'];

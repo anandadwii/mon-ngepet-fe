@@ -2,7 +2,7 @@
 	import Loading from '#lib/ui/Loading.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
-	import type { Role, SignalDetail, Status } from '#lib/api/types.ts';
+	import type { Execution, Role, SignalDetail, Status } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
 	import { fmtWib, pips, price, signedR, tone } from '#lib/format.ts';
 	import { botDown, rowAction } from '#lib/live/status.ts';
@@ -13,6 +13,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import BiasCells from '#lib/live/BiasCells.svelte';
+	import ExecutionsTable from './ExecutionsTable.svelte';
 	import ReviewControl from './ReviewControl.svelte';
 	import { d1Alignment } from './review.ts';
 	import { timeline } from './timeline.ts';
@@ -21,12 +22,14 @@
 
 	let s = $state<SignalDetail | null>(null);
 	let status = $state<Status | null>(null);
+	let execs = $state<Execution[]>([]);
 	let error = $state<string | null>(null);
 
 	async function load() {
 		try {
 			s = await unwrap(api.GET('/signals/{id}', { params: { path: { id } } }));
 			error = null;
+			execs = await unwrap(api.GET('/executions', { params: { query: { signal_id: id } } })).catch(() => []); // old BE: no table
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Failed to load';
 		}
@@ -187,6 +190,8 @@
 				</details>
 			{/if}
 		</Card>
+
+		{#if execs.length}<ExecutionsTable rows={execs} />{/if}
 
 		<Card title="Lot calculator">
 			<LotCalculator entry={s.entry} sl={s.sl} tps={tps} />

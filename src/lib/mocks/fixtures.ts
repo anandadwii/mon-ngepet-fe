@@ -8,7 +8,9 @@ import type {
 	Direction,
 	EditableDescriptor,
 	Engine,
+	Execution,
 	HeartbeatPayload,
+	TradeSwitch,
 	Mode,
 	Outcome,
 	SignalDetail,
@@ -30,6 +32,8 @@ export type MockDb = {
 	locked: string[];
 	startedAt: string;
 	drawings: ChartDrawing[];
+	trade: TradeSwitch;
+	executions: Execution[];
 };
 
 /** Fixed "now" the fixture timeline is built around (27 Nov 2026 14:15 WIB). */
@@ -445,6 +449,58 @@ export function buildFixtures(seed = 42): MockDb {
 		},
 		locked: ['risk.slUsd', 'risk.costR'],
 		startedAt: '2026-11-20T03:00:00Z',
-		drawings: []
+		drawings: [],
+		trade: {
+			allow_trade: false,
+			execute_modes: ['aggressive'],
+			sizing: { kind: 'fixed', value: 0.01 },
+			updated_at: '2026-12-14T00:00:00Z',
+			updated_by: 'seed'
+		},
+		executions: signals
+			.filter((s) => s.source === 'bot-v4' && !s.shadow && s.mode === 'aggressive')
+			.slice(-3)
+			.map((s, i): Execution => {
+				const t = Date.parse(s.created_at);
+				const at = (m: number) => new Date(t + m * 60_000).toISOString();
+				const closed = i < 2;
+				return {
+					id: i + 1,
+					signal_id: s.id,
+					mode: 'aggressive',
+					account_id: '1234567',
+					is_demo: true,
+					position_id: closed ? `P${1000 + i}` : null,
+					order_id: `O${2000 + i}`,
+					entry_type: i === 0 ? 'market' : 'limit',
+					requested_price: s.entry,
+					fill_price: closed ? s.entry + (i === 0 ? 0.12 : 0) : null,
+					volume: 0.03,
+					sl: s.sl,
+					tp_broker: s.tp4 ?? s.tp1,
+					status: closed ? 'closed' : 'pending',
+					skip_reason: null,
+					close_reason: closed ? (i === 0 ? 'tp' : 'sl') : null,
+					commission: closed ? -0.21 : null,
+					swap: closed ? 0 : null,
+					profit: closed ? (i === 0 ? 14.5 : -9.8) : null,
+					opened_at: closed ? at(2) : null,
+					closed_at: closed ? at(95) : null,
+					runtime_config_id: 1,
+					sizing_kind: 'fixed',
+					sizing_value: 0.03,
+					legs: closed ? [{ tp: 'TP1', volume: 0.01 }, { tp: 'TP2', volume: 0.01 }, { tp: 'TP3', volume: 0.01 }] : null,
+					created_at: at(0),
+					events: [
+						{ id: i * 10 + 1, at: at(0), kind: 'place', price: s.entry, volume: 0.03, broker_ref: `O${2000 + i}`, detail: null },
+						...(closed
+							? [
+									{ id: i * 10 + 2, at: at(2), kind: 'fill' as const, price: s.entry, volume: 0.03, broker_ref: `P${1000 + i}`, detail: null },
+									{ id: i * 10 + 3, at: at(95), kind: 'close' as const, price: s.sl, volume: 0.03, broker_ref: `P${1000 + i}`, detail: { reason: i === 0 ? 'tp' : 'sl' } }
+								]
+							: [])
+					]
+				};
+			})
 	};
 }

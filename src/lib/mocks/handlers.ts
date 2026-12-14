@@ -50,7 +50,10 @@ const CMD_ROLE: Record<Command['type'], Role> = {
 	reject: 'owner',
 	propose_runtime: 'operator',
 	activate_runtime: 'owner',
-	reject_runtime: 'owner'
+	reject_runtime: 'owner',
+	set_allow_trade: 'operator',
+	set_execute: 'operator',
+	set_sizing: 'operator'
 };
 
 const nowIso = () => new Date(Date.now()).toISOString();
@@ -373,6 +376,15 @@ export const handlers = [
 					// bias_at: the last tick that computed bias; the stale toggle also stops it
 					payload: {
 						...mock.db.heartbeat,
+						execution: {
+							is_demo: true,
+							allow_trade: mock.db.trade.allow_trade,
+							execute_modes: mock.db.trade.execute_modes,
+							sizing: mock.db.trade.sizing,
+							open_positions: mock.db.executions.filter((e) => e.status === 'open').length,
+							pending_orders: mock.db.executions.filter((e) => e.status === 'pending').length,
+							equity: 10000
+						},
 						modes: Object.fromEntries(
 							MODES.map((m) => [m, { ...mock.db.heartbeat.modes[m], bias_at: new Date(Date.now() - (mock.stale ? 412 : 20) * 1000).toISOString() }])
 						) as HeartbeatPayload['modes']
@@ -425,6 +437,18 @@ export const handlers = [
 		if (g instanceof Response) return g;
 		const s = mock.db.signals.find((x) => x.id === Number(params.id));
 		return s ? HttpResponse.json(s) : err(404, 'not_found', `signal ${params.id} not found`);
+	}),
+	http.get(`${B}/execution/switch`, () => {
+		const g = gate('viewer');
+		if (g instanceof Response) return g;
+		return HttpResponse.json(mock.db.trade);
+	}),
+	http.get(`${B}/executions`, ({ request }) => {
+		const g = gate('viewer');
+		if (g instanceof Response) return g;
+		const q = new URL(request.url).searchParams;
+		const sid = q.get('signal_id');
+		return HttpResponse.json(mock.db.executions.filter((e) => sid == null || e.signal_id === Number(sid)));
 	}),
 	http.get(`${B}/news/calendar`, () => {
 		const g = gate('viewer');

@@ -34,6 +34,7 @@ tags:
   - name: performance
   - name: configs
   - name: commands
+  - name: execution
   - name: market
   - name: chart
   - name: news
@@ -673,6 +674,40 @@ paths:
               schema: { $ref: '#/components/schemas/RuntimeConfigList' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /execution/switch:
+    get:
+      tags: [execution]
+      operationId: getExecutionSwitch
+      summary: Global trade switch (singleton `journal.v4_trade_switch`)
+      x-min-role: viewer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TradeSwitch' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { description: 'Switch row missing (should not happen).', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /executions:
+    get:
+      tags: [execution]
+      operationId: listExecutions
+      summary: Execution journal (Exness mirror), newest first, with events
+      x-min-role: viewer
+      parameters:
+        - { name: signal_id, in: query, schema: { type: integer, format: int64, minimum: 1 } }
+        - { name: mode, in: query, schema: { $ref: '#/components/schemas/Mode' } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 50 } }
+      responses:
+        '200':
+          description: OK (empty array when nothing matches)
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Execution' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
   /configs/v4/editable:
     get:
       tags: [configs]
@@ -735,7 +770,8 @@ paths:
         `expired`. Poll `GET /commands/{id}` (2 s) until `done | failed | expired`.
 
         Minimum role per type: `pause`, `resume`, `cancel`, `propose` → operator;
-        `set_forward_mode`, `set_muted`, `activate`, `reject` → owner.
+        `set_forward_mode`, `set_muted`, `activate`, `reject` → owner;
+        `propose_runtime`, `set_allow_trade`, `set_execute`, `set_sizing` → operator; `activate_runtime`, `reject_runtime` → owner.
         Arg validation here is shape only (types, required fields). Domain validation
         (bounds, locked keys, signal liveness, config status) is done by the bot and arrives as
         `status=failed` with the bot's message.
@@ -1278,6 +1314,18 @@ components:
             moderate: { $ref: '#/components/schemas/ModeRuntime' }
             aggressive: { $ref: '#/components/schemas/ModeRuntime' }
         last_error: { type: [string, 'null'] }
+        execution:
+          type: [object, 'null']
+          description: 'Exness execution state; null when execution is disabled. Absent from bots before 2026-12-14.'
+          required: [is_demo, allow_trade, execute_modes, sizing, open_positions, pending_orders, equity]
+          properties:
+            is_demo: { type: boolean }
+            allow_trade: { type: boolean }
+            execute_modes: { type: array, items: { $ref: '#/components/schemas/Mode' } }
+            sizing: { $ref: '#/components/schemas/Sizing' }
+            open_positions: { type: integer }
+            pending_orders: { type: integer }
+            equity: { type: [number, 'null'] }
     FeedState:
       type: object
       required: [active, provider, switched_at]
@@ -1864,7 +1912,7 @@ components:
     # ------------------------------------------------------------ commands
     CommandType:
       type: string
-      enum: [pause, resume, cancel, set_forward_mode, set_muted, propose, activate, reject, propose_runtime, activate_runtime, reject_runtime]
+      enum: [pause, resume, cancel, set_forward_mode, set_muted, propose, activate, reject, propose_runtime, activate_runtime, reject_runtime, set_allow_trade, set_execute, set_sizing]
     CommandStatus:
       type: string
       enum: [queued, done, failed, expired]
@@ -1926,6 +1974,9 @@ components:
         - $ref: '#/components/schemas/ProposeRuntimeRequest'
         - $ref: '#/components/schemas/ActivateRuntimeRequest'
         - $ref: '#/components/schemas/RejectRuntimeRequest'
+        - $ref: '#/components/schemas/AllowTradeRequest'
+        - $ref: '#/components/schemas/ExecuteRequest'
+        - $ref: '#/components/schemas/SizingRequest'
       discriminator:
         propertyName: type
         mapping:
@@ -1940,6 +1991,9 @@ components:
           propose_runtime: '#/components/schemas/ProposeRuntimeRequest'
           activate_runtime: '#/components/schemas/ActivateRuntimeRequest'
           reject_runtime: '#/components/schemas/RejectRuntimeRequest'
+          set_allow_trade: '#/components/schemas/AllowTradeRequest'
+          set_execute: '#/components/schemas/ExecuteRequest'
+          set_sizing: '#/components/schemas/SizingRequest'
     PauseRequest:
       type: object
       required: [type, args]
@@ -2009,6 +2063,99 @@ components:
       properties:
         type: { type: string, const: reject_runtime }
         args: { $ref: '#/components/schemas/ConfigIdArgs' }
+    AllowTradeRequest:
+      type: object
+      description: Operator. Flips the global trade switch.
+      required: [type, args]
+      properties:
+        type: { type: string, const: set_allow_trade }
+        args:
+          type: object
+          required: [on]
+          additionalProperties: false
+          properties: { on: { type: boolean } }
+    ExecuteRequest:
+      type: object
+      description: Operator. Enables or disables broker execution for one mode.
+      required: [type, args]
+      properties:
+        type: { type: string, const: set_execute }
+        args:
+          type: object
+          required: [mode, on]
+          additionalProperties: false
+          properties: { mode: { $ref: '#/components/schemas/Mode' }, on: { type: boolean } }
+    SizingRequest:
+      type: object
+      description: Operator. Sets position sizing; bounds are checked by the bot (failed status on violation).
+      required: [type, args]
+      properties:
+        type: { type: string, const: set_sizing }
+        args:
+          type: object
+          required: [kind, value]
+          additionalProperties: false
+          properties:
+            kind: { type: string, enum: [fixed, riskPct] }
+            value: { type: number, exclusiveMinimum: 0 }
+    Sizing:
+      type: object
+      required: [kind, value]
+      properties:
+        kind: { type: string, enum: [fixed, riskPct] }
+        value: { type: number }
+    TradeSwitch:
+      type: object
+      required: [allow_trade, execute_modes, sizing, updated_at, updated_by]
+      properties:
+        allow_trade: { type: boolean }
+        execute_modes: { type: array, items: { $ref: '#/components/schemas/Mode' } }
+        sizing: { $ref: '#/components/schemas/Sizing' }
+        updated_at: { type: string, format: date-time }
+        updated_by: { type: [string, 'null'] }
+    ExecutionEvent:
+      type: object
+      required: [id, at, kind, price, volume, broker_ref, detail]
+      properties:
+        id: { type: integer, format: int64 }
+        at: { type: string, format: date-time }
+        kind: { type: string, enum: [place, fill, partial, sl_move, cancel, close, reject, reconcile, news_be, news_close] }
+        price: { type: [number, 'null'] }
+        volume: { type: [number, 'null'] }
+        broker_ref: { type: [string, 'null'] }
+        detail: { description: 'Free-form JSON or null.' }
+    Execution:
+      type: object
+      description: One row of `journal.execution` (one per signal) with its `events` ordered by `at, id`.
+      required: [id, signal_id, mode, status, created_at, events]
+      properties:
+        id: { type: integer }
+        signal_id: { type: integer, format: int64 }
+        mode: { $ref: '#/components/schemas/Mode' }
+        account_id: { type: [string, 'null'] }
+        is_demo: { type: [boolean, 'null'] }
+        position_id: { type: [string, 'null'] }
+        order_id: { type: [string, 'null'] }
+        entry_type: { type: [string, 'null'], enum: [market, limit, null] }
+        requested_price: { type: [number, 'null'] }
+        fill_price: { type: [number, 'null'] }
+        volume: { type: [number, 'null'] }
+        sl: { type: [number, 'null'] }
+        tp_broker: { type: [number, 'null'] }
+        status: { type: string, enum: [pending, open, closed, cancelled, rejected, skipped, blocked] }
+        skip_reason: { type: [string, 'null'] }
+        close_reason: { type: [string, 'null'], enum: [sl, tp, partial_done, news_close, force_close, manual, bot, null] }
+        commission: { type: [number, 'null'] }
+        swap: { type: [number, 'null'] }
+        profit: { type: [number, 'null'] }
+        opened_at: { type: [string, 'null'], format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        runtime_config_id: { type: [integer, 'null'] }
+        sizing_kind: { type: [string, 'null'] }
+        sizing_value: { type: [number, 'null'] }
+        legs: { description: 'Free-form JSON or null.' }
+        created_at: { type: string, format: date-time }
+        events: { type: array, items: { $ref: '#/components/schemas/ExecutionEvent' } }
     RuntimeConfig:
       type: object
       description: One row of the global (not per-mode) v4 runtime config, `journal.v4_runtime_config`.
@@ -2044,7 +2191,8 @@ components:
         `message` is the bot's own text (Indonesian), shown verbatim. Type-specific extras:
         - `set_forward_mode`: `forward_mode` (deprecated: no effect)
         - `set_muted`: `mode`, `muted`
-        - `cancel`: `signal_id`, `action` (`cancelled` | `closed`), and when closed `exit_price`, `r_net`, `outcome`
+        - `cancel`: `signal_id`, `action` (`cancelled` | `closed`), and when closed `exit_price`, `r_net`, `outcome`; optional `broker` (string: what happened at the broker)
+        - `set_allow_trade`, `set_execute`, `set_sizing`: `message` only
         - `propose`: `config_id`, `parent_id`, `replaced_id` (nullable), `diff` (string[])
         - `activate`: `mode`, `config_id`, `old_id`, `diff` (string[])
         - expired rows: `message` only
@@ -2055,6 +2203,7 @@ components:
         forward_mode: { $ref: '#/components/schemas/Mode' }
         signal_id: { type: integer, format: int64 }
         action: { type: string, enum: [cancelled, closed] }
+        broker: { type: string, description: 'Cancel only: what happened at the broker (order cancelled / position closed / no broker order).' }
         exit_price: { type: [number, 'null'] }
         r_net: { type: [number, 'null'] }
         outcome:

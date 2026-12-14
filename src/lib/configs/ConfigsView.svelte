@@ -1,13 +1,15 @@
 <script lang="ts">
 	import Loading from '#lib/ui/Loading.svelte';
 	import { api, ApiError, unwrap } from '#lib/api/client.ts';
-	import type { ConfigList, Role, RuntimeConfigList, Status } from '#lib/api/types.ts';
+	import type { ConfigList, Role, RuntimeConfigList, Status, TradeSwitch } from '#lib/api/types.ts';
 	import CommandButton from '#lib/commands/CommandButton.svelte';
 	import { botDown } from '#lib/live/status.ts';
 	import Card from '#lib/ui/Card.svelte';
 	import Segmented from '#lib/ui/Segmented.svelte';
 	import ConfigCard from './ConfigCard.svelte';
+	import ExecutionCard from './ExecutionCard.svelte';
 	import RuntimeConfigCard from './RuntimeConfigCard.svelte';
+	import { getPath } from './summary.ts';
 	import DiffList from './DiffList.svelte';
 	import ProposeForm from './ProposeForm.svelte';
 	import { roleReason } from '#lib/auth/can.ts';
@@ -24,18 +26,21 @@
 	let list = $state<ConfigList | null>(null);
 	let status = $state<Status | null>(null);
 	let runtime = $state<RuntimeConfigList | null>(null);
+	let sw = $state<TradeSwitch | null>(null);
 	let error = $state<string | null>(null);
 
 	async function load(v: 'v3' | 'v4') {
 		try {
-			const [l, s, r] = await Promise.all([
+			const [l, s, r, x] = await Promise.all([
 				unwrap(api.GET('/configs', { params: { query: { version: v } } })),
 				unwrap(api.GET('/status')),
-				unwrap(api.GET('/configs/runtime')).catch(() => null) // an old BE or a 503 must not hide the mode configs
+				unwrap(api.GET('/configs/runtime')).catch(() => null), // an old BE or a 503 must not hide the mode configs
+				unwrap(api.GET('/execution/switch')).catch(() => null)
 			]);
 			list = l;
 			status = s;
 			runtime = r;
+			sw = x;
 			error = null;
 		} catch (e) {
 			error = e instanceof ApiError ? e.message : 'Failed to load';
@@ -78,6 +83,16 @@
 				<RuntimeConfigCard data={runtime} {role} botDown={down} feed={status?.v4.heartbeat?.payload.feed} onchange={() => load(version)} />
 			{:else}
 				<p class="rounded-lg bg-muted px-4 py-3 text-sm">Runtime config unavailable</p>
+			{/if}
+			{#if sw}
+				<ExecutionCard
+					{sw}
+					execution={status?.v4.heartbeat?.payload.execution}
+					maxLot={(getPath(runtime?.active?.params ?? {}, 'execution.maxLot') as number | undefined) ?? 1}
+					{role}
+					botDown={down}
+					onchange={() => load(version)}
+				/>
 			{/if}
 		{/if}
 		{#each list.modes as g (g.mode)}

@@ -388,6 +388,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/execution/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Global trade switch (singleton `journal.v4_trade_switch`) */
+        get: operations["getExecutionSwitch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Execution journal (Exness mirror), newest first, with events */
+        get: operations["listExecutions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/configs/v4/editable": {
         parameters: {
             query?: never;
@@ -439,7 +473,8 @@ export interface paths {
          *     `expired`. Poll `GET /commands/{id}` (2 s) until `done | failed | expired`.
          *
          *     Minimum role per type: `pause`, `resume`, `cancel`, `propose` → operator;
-         *     `set_forward_mode`, `set_muted`, `activate`, `reject` → owner.
+         *     `set_forward_mode`, `set_muted`, `activate`, `reject` → owner;
+         *     `propose_runtime`, `set_allow_trade`, `set_execute`, `set_sizing` → operator; `activate_runtime`, `reject_runtime` → owner.
          *     Arg validation here is shape only (types, required fields). Domain validation
          *     (bounds, locked keys, signal liveness, config status) is done by the bot and arrives as
          *     `status=failed` with the bot's message.
@@ -676,6 +711,16 @@ export interface components {
                 aggressive: components["schemas"]["ModeRuntime"];
             };
             last_error: string | null;
+            /** @description Exness execution state; null when execution is disabled. Absent from bots before 2026-12-14. */
+            execution?: {
+                is_demo: boolean;
+                allow_trade: boolean;
+                execute_modes: components["schemas"]["Mode"][];
+                sizing: components["schemas"]["Sizing"];
+                open_positions: number;
+                pending_orders: number;
+                equity: number | null;
+            } | null;
         };
         FeedState: {
             /** @enum {string} */
@@ -1159,7 +1204,7 @@ export interface components {
             locked: string[];
         };
         /** @enum {string} */
-        CommandType: "pause" | "resume" | "cancel" | "set_forward_mode" | "set_muted" | "propose" | "activate" | "reject" | "propose_runtime" | "activate_runtime" | "reject_runtime";
+        CommandType: "pause" | "resume" | "cancel" | "set_forward_mode" | "set_muted" | "propose" | "activate" | "reject" | "propose_runtime" | "activate_runtime" | "reject_runtime" | "set_allow_trade" | "set_execute" | "set_sizing";
         /** @enum {string} */
         CommandStatus: "queued" | "done" | "failed" | "expired";
         EmptyArgs: Record<string, never>;
@@ -1192,7 +1237,7 @@ export interface components {
         ConfigIdArgs: {
             config_id: number;
         };
-        CommandRequest: components["schemas"]["PauseRequest"] | components["schemas"]["ResumeRequest"] | components["schemas"]["CancelRequest"] | components["schemas"]["ForwardModeRequest"] | components["schemas"]["MutedRequest"] | components["schemas"]["ProposeRequest"] | components["schemas"]["ActivateRequest"] | components["schemas"]["RejectRequest"] | components["schemas"]["ProposeRuntimeRequest"] | components["schemas"]["ActivateRuntimeRequest"] | components["schemas"]["RejectRuntimeRequest"];
+        CommandRequest: components["schemas"]["PauseRequest"] | components["schemas"]["ResumeRequest"] | components["schemas"]["CancelRequest"] | components["schemas"]["ForwardModeRequest"] | components["schemas"]["MutedRequest"] | components["schemas"]["ProposeRequest"] | components["schemas"]["ActivateRequest"] | components["schemas"]["RejectRequest"] | components["schemas"]["ProposeRuntimeRequest"] | components["schemas"]["ActivateRuntimeRequest"] | components["schemas"]["RejectRuntimeRequest"] | components["schemas"]["AllowTradeRequest"] | components["schemas"]["ExecuteRequest"] | components["schemas"]["SizingRequest"];
         PauseRequest: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1284,6 +1329,106 @@ export interface components {
             type: "reject_runtime";
             args: components["schemas"]["ConfigIdArgs"];
         };
+        /** @description Operator. Flips the global trade switch. */
+        AllowTradeRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_allow_trade";
+            args: {
+                on: boolean;
+            };
+        };
+        /** @description Operator. Enables or disables broker execution for one mode. */
+        ExecuteRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_execute";
+            args: {
+                mode: components["schemas"]["Mode"];
+                on: boolean;
+            };
+        };
+        /** @description Operator. Sets position sizing; bounds are checked by the bot (failed status on violation). */
+        SizingRequest: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "set_sizing";
+            args: {
+                /** @enum {string} */
+                kind: "fixed" | "riskPct";
+                value: number;
+            };
+        };
+        Sizing: {
+            /** @enum {string} */
+            kind: "fixed" | "riskPct";
+            value: number;
+        };
+        TradeSwitch: {
+            allow_trade: boolean;
+            execute_modes: components["schemas"]["Mode"][];
+            sizing: components["schemas"]["Sizing"];
+            /** Format: date-time */
+            updated_at: string;
+            updated_by: string | null;
+        };
+        ExecutionEvent: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            at: string;
+            /** @enum {string} */
+            kind: "place" | "fill" | "partial" | "sl_move" | "cancel" | "close" | "reject" | "reconcile" | "news_be" | "news_close";
+            price: number | null;
+            volume: number | null;
+            broker_ref: string | null;
+            /** @description Free-form JSON or null. */
+            detail: unknown;
+        };
+        /** @description One row of `journal.execution` (one per signal) with its `events` ordered by `at, id`. */
+        Execution: {
+            id: number;
+            /** Format: int64 */
+            signal_id: number;
+            mode: components["schemas"]["Mode"];
+            account_id?: string | null;
+            is_demo?: boolean | null;
+            position_id?: string | null;
+            order_id?: string | null;
+            /** @enum {string|null} */
+            entry_type?: "market" | "limit" | null;
+            requested_price?: number | null;
+            fill_price?: number | null;
+            volume?: number | null;
+            sl?: number | null;
+            tp_broker?: number | null;
+            /** @enum {string} */
+            status: "pending" | "open" | "closed" | "cancelled" | "rejected" | "skipped" | "blocked";
+            skip_reason?: string | null;
+            /** @enum {string|null} */
+            close_reason?: "sl" | "tp" | "partial_done" | "news_close" | "force_close" | "manual" | "bot" | null;
+            commission?: number | null;
+            swap?: number | null;
+            profit?: number | null;
+            /** Format: date-time */
+            opened_at?: string | null;
+            /** Format: date-time */
+            closed_at?: string | null;
+            runtime_config_id?: number | null;
+            sizing_kind?: string | null;
+            sizing_value?: number | null;
+            /** @description Free-form JSON or null. */
+            legs?: unknown;
+            /** Format: date-time */
+            created_at: string;
+            events: components["schemas"]["ExecutionEvent"][];
+        };
         /** @description One row of the global (not per-mode) v4 runtime config, `journal.v4_runtime_config`. */
         RuntimeConfig: {
             id: number;
@@ -1315,7 +1460,8 @@ export interface components {
          * @description `message` is the bot's own text (Indonesian), shown verbatim. Type-specific extras:
          *     - `set_forward_mode`: `forward_mode` (deprecated: no effect)
          *     - `set_muted`: `mode`, `muted`
-         *     - `cancel`: `signal_id`, `action` (`cancelled` | `closed`), and when closed `exit_price`, `r_net`, `outcome`
+         *     - `cancel`: `signal_id`, `action` (`cancelled` | `closed`), and when closed `exit_price`, `r_net`, `outcome`; optional `broker` (string: what happened at the broker)
+         *     - `set_allow_trade`, `set_execute`, `set_sizing`: `message` only
          *     - `propose`: `config_id`, `parent_id`, `replaced_id` (nullable), `diff` (string[])
          *     - `activate`: `mode`, `config_id`, `old_id`, `diff` (string[])
          *     - expired rows: `message` only
@@ -1327,6 +1473,8 @@ export interface components {
             signal_id?: number;
             /** @enum {string} */
             action?: "cancelled" | "closed";
+            /** @description Cancel only: what happened at the broker (order cancelled / position closed / no broker order). */
+            broker?: string;
             exit_price?: number | null;
             r_net?: number | null;
             outcome?: components["schemas"]["Outcome"] | null;
@@ -2536,6 +2684,62 @@ export interface operations {
                     "application/json": components["schemas"]["RuntimeConfigList"];
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getExecutionSwitch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TradeSwitch"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description Switch row missing (should not happen). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    listExecutions: {
+        parameters: {
+            query?: {
+                signal_id?: number;
+                mode?: components["schemas"]["Mode"];
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK (empty array when nothing matches) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Execution"][];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthenticated"];
         };
     };
